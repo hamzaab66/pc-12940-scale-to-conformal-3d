@@ -107,3 +107,33 @@ Problem URL: https://openrsi.foundation/openrsi-physics/#commons/p/PC-12940
   - Key engineering optimizations made during Lean formalization: `vec6` accessor with `@[simp]` lookup lemmas replacing slow `!![...]`/`Nat`-matched matrices; universal `phaseI`/`AB_rat_real` factorization eliminating all `I^2`/`I^3` complexity from the 20 dispersion equations; splitting `Hmat_quadForm_schur` out of `Hmat_quadForm_pos` and replacing `nlinarith` with explicit `mul_le_mul` + `linarith`; and `int_neg1_add_neg1` reduction for `(-1 : Int) + (-1 : Int) = -2` inside `bra_shift`.
 - Re-ran full combined audit (`python3 verify_all.py` + `python3 lean/verify_lean.py`) and recorded complete passing output in `check_output.txt`.
 - Drafted Physics Commons solution issue locally for human review prior to any public posting.
+
+---
+
+## 2026-12-28 — v2 Revision Addressing Physics Commons Referee Review
+
+### 8. Referee Feedback & Root-Cause Resolution
+Received three targeted referee points on the v1 submission:
+1. Use ONE consistent flux measure throughout Theorem 4 (e.g., defining $\mu(g)$ at each $\lambda$ as scalar averages against the stated densities times the identity), dropping the projection-valued claim and verifying all required moments, covariance, and dispersion equations for that same measure.
+2. State the result as a partial obstruction with the exact hypotheses tested by the model (or justify why they exhaust what a light-ray adaptation can derive).
+3. Derive the exchange kernels and their Mellin transforms, justify Mellin inversion and the endpoint tests such as $(2, 2)$ in Theorem 3, and strictly limit verification claims to what Lean and Python establish.
+
+#### Mathematical Diagnosis & Breakthrough (Point 1)
+- **Bug found in v1 Theorem 4:** The v1 `H(θ)` construction used $\cos 2\theta$ (`Ic2`) and conflated a projection-valued multiplication operator on $\theta$ with a scalar POVM. Because $\int w^2 \cos(2\theta)\rho_0(w)\,dw = -\frac{1}{2} \neq +\frac{1}{2} = \int \cos(2\theta)\rho_0(w)\,dw$, any $\cos 2\theta$ harmonic breaks $\kappa = \int z^2\,\mu(dz) = \lambda^2\mathbf{1}$ as an operator identity on $\mathcal{H}$.
+- **Pure scalar POVM investigation:** Verified that a pure scalar POVM $\mu(g) = (\int g(\lambda w)\rho_0(w)\,dw)\mathbf{1}$ admits a 2D counterexample to `(l)` alone, but on `(V2)(0, 1)` at $u = \frac{3}{2}$ forces $G(\frac{1}{2}, 1+v) = G(\frac{1}{2}, 1-v)$ and hence $G(\frac{1}{2}, v) \equiv \frac{1}{2}\|d_l\|^2$ by Liouville's theorem (with no bounded $H^\infty$ solution found on `(V1)+(V2)` in Hardy-space tests).
+- **Exact Single-Measure Four-Fiber Commuting POVM Solution (Zero `Ic2`/`Is2`, Exact Moments on ALL of $\mathcal{H}$):**
+  - Constructed a finite-dimensional-multiplicity ($\dim\mathcal{K} = 17+17+12+12 = 58$) Hilbert space $\mathcal{K} = \mathcal{K}_{c+} \oplus \mathcal{K}_{c-} \oplus \mathcal{K}_{s+} \oplus \mathcal{K}_{s-}$ with ONE single commuting POVM $\mu(g)$ acting on each fiber $f \in \{c+, c-, s+, s-\}$ as the scalar average $\left(\int g(\lambda w)\,p_f(w)\,dw\right)\mathbf{1}_{\mathcal{K}_f}$ against the four non-negative densities $p_{c\pm} = (1 \pm \cos 4\theta)\rho_0$, $p_{s\pm} = (1 \pm \sin 4\theta)\rho_0$.
+  - Every one of the four fiber densities satisfies $(m_0, m_1, m_2) = (1, 0, 1)$ identically, yielding exact operator identities $\mu(\mathbb{R}) = \mathbf{1}$, $\int z\,\mu(dz) = 0$, $\kappa = \int z^2\,\mu(dz) = \lambda^2\mathbf{1} = h$, dilation covariance, and exact unitary spatial-parity covariance ($P$ fixes $c\pm$ and swaps $s+ \leftrightarrow s-$).
+  - Using the 3-Blaschke basis $\phi_0 = 1, \phi_1 = B_{1/2}, \phi_2 = B_{1/2}B_{3/2}, \phi_3 = B_{1/2}B_{3/2}B_{5/2}$ and six constant small-denominator rational fiber Gram blocks (`Gp_e, Gm_e, Gp_o, Gm_o, Gs, Q`), achieved:
+    - Strict `Matrix.PosDef` of all 6 fiber Gram blocks (Gershgorin / 1-step Schur margins $> 1684 > 0$).
+    - Exact 25-pair two-point isometry & orthogonality on $\mathbb{R}$ ($c_l = 12005$, $c_{j_z}=c_{j_1}=80000$, $c_{s_z}=c_{s_{z1}}=20000$).
+    - Exact local causality of $c_V, c_T, j_1, s_{z1}, l, j_z, s_z$ and non-vanishing tail $\|d_l\|^2 = 4 > 0$.
+    - Exact vanishing over $\mathbb{Q}(p_1, p_2)$ of ALL 12 Mellin dispersion equations `(l), (V1), (V2)` across all 4 parity sectors, AND independent direct 1D position-space integration verification across 3 generic points (`(l) ~ 6e-15`, `(V1+V2) ~ 5e-11`, full unreduced 2nd-order `D:two-horizon ~ 6e-11..1e-9`).
+
+#### Partial-Obstruction Scoping & Open Spin-2 Avenue (Point 2)
+- Reframed the entire manuscript and repository explicitly as a **partial obstruction** testing exact hypotheses **(H1)–(H6)** (every hypothesis and dispersion equation actually used in `04-dispersion.tex`).
+- Tested Hermitian-symmetric spin-2 `(T1) + (T2)` under a consistent commuting POVM across rational pole bases (up to 6 simple poles, double poles, `Ic6/Is6`) and Hardy-space numerical solvers: all rational ansätze forced $\langle d_{s_z} \mid M_1^+ \mid d_{s_z}\rangle = 0$. Explicitly documented that `(T1)+(T2)` is NOT enforced by Theorem 4 and remains an open potential route to proving $d_l = 0$ in 2+1D.
+
+#### Derivations, Inversion, Endpoint Rigor & Strictly Scoped Verification (Point 3)
+- Added complete first-principles derivations in `solution.md` of: (i) 2+1D frame rotation and $\chi^n(r, M), \chi_{\rm pos}(z_2, M), F_z, F_1, \mathcal{H}_{3/2}\mathcal{C} F_z$; (ii) Beta-reflection Mellin transforms of bra, ket, and 4-fiber measure moments; (iii) explicit open convergence triangles $T_l$ and $T_V$ and exponential vertical-line decay justifying Mellin inversion; (iv) rigorous dominated-convergence proofs of Theorem 3's boundary limits at $(p_1, p_2) \to (2, 2)$ in $T_V$ and $(1, 2)$ in $T_l$; and (v) an explicit Verification Ledger separating Lean 4 proofs, Python checks, and analytical prose proofs.
+- Rebuilt `CelestialMeasure.lean`, `HankelTransfer.lean`, `CounterexampleModel.lean`, `PC12940.lean`, and `verify_all.py` to match v2 cleanly.

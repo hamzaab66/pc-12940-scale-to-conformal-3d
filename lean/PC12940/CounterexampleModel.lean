@@ -5,49 +5,80 @@ import PC12940.CelestialMeasure
 import PC12940.HankelTransfer
 
 /-!
-# Complete 5-Channel Unitary 2+1D Section 4 Counterexample (`d_l ≠ 0`)
+# Single-Measure Four-Fiber Commuting POVM Counterexample to Section 4 `(l) + (V1) + (V2)`
 
-We construct the explicit, closed-form, unitary, parity-even, exact-isometry (`ker κ = 0`),
-positive-measure 2+1D Section 4 spectral-dispersion model on
-`K = L²((-π/2, π/2), ρ₀(θ) dθ) ⊗ ℂ⁶` with `ρ₀(θ) = (2/π) cos²(θ)`, `μ₁(dw) = (2/π)(1+w²)⁻² dw`,
-and single inner Blaschke factor `B(ω) = (ω - i/2)/(ω + i/2)`:
+We formalize the explicit, closed-form, finite-dimensional-multiplicity, unitary,
+parity-covariant, exact-isometry (`ker κ = 0`), single commuting POVM counterexample
+for Theorem 4 in `solution.md`.
 
-  `M_l(ω; θ)   = -2 e₀ + B(ω) v_l(θ)`
-  `M_jz(ω; θ)  = +2 e₀ + B(ω) v_jz(θ)`
-  `K_j1(ω; θ)  =         v_j1(θ)`
-  `M_sz(ω; θ)  = +1 e₀ + B(ω) v_sz(θ)`
-  `K_sz1(ω; θ) =         v_sz1(θ)`
+## Hilbert Space and Single Commuting POVM `μ`
+The internal Hilbert space is `H = L²(ℝ₊, dλ; K)` with `h = κ = λ² · 1_H` and a
+**finite-dimensional** multiplicity space decomposing into four orthogonal fibers:
+  `K = K_{c+} ⊕ K_{c-} ⊕ K_{s+} ⊕ K_{s-}`,
+with dimensions `17 + 17 + 12 + 12 = 58`:
+* `K_{c+}` carries the block-diagonal Hermitian Gram matrix `Gp_e ⊕ Gp_o ⊕ (1/2) ⊕ (1/2) Qmat`
+  (6 even core + 6 odd core + 1 auxiliary `e_⊥` + 4 auxiliary `a₀..a₃`);
+* `K_{c-}` carries `Gm_e ⊕ Gm_o ⊕ (1/2) ⊕ (1/2) Qmat`;
+* `K_{s+}` and `K_{s-}` each carry the same 12×12 Hermitian Gram matrix `Gs`.
 
-with `(α, c_l, c_J) = (100, 100, 200)` (`c_T = α + 3/2 = 203/2`).
+A **single commuting positive operator-valued measure `μ`** acts on each fiber
+`f ∈ {c+, c-, s+, s-}` as the scalar average against the fiber probability density
+`p_f(w) dw` (proved non-negative with exact moments `(m₀, m₁, m₂) = (1, 0, 1)` on every
+fiber in `CelestialMeasure.lean`) times the identity on `K_f`:
+  `(μ(g) ψ)_f(λ) = (∫_ℝ g(λ w) p_f(w) dw) ψ_f(λ)`.
+This measure is **not** claimed to be projection-valued; it satisfies the exact operator
+identities `μ(ℝ) = 1`, `∫ z μ(dz) = 0`, `κ = ∫ z² μ(dz) = λ² · 1 = h`, dilation covariance,
+and unitary spatial-parity covariance (`P` acts by `+1` on even blocks and `-1` on odd blocks
+in `K_{c±}`, and swaps `K_{s+} ↔ K_{s-}`, matching `p_{c±}(-w) = p_{c±}(w)` and
+`p_{s±}(-w) = p_{s∓}(w)`).
 
-We formally prove (zero `sorry`, standard axioms only):
-1. `Hmat_isHermitian`: The 6×6 fiberwise Gram matrix `H(θ)` is Hermitian for all `θ ∈ ℝ`.
-2. `Hmat_parity`: Exact invariance under spatial parity `θ ↦ -θ` with signs `(+, +, -, +, +, -)`.
-3. `Hmat_posDef`: `H(θ)` is **strictly positive definite** for every `θ ∈ ℝ` (via exact 1-step
-   Schur complement + Gershgorin diagonal dominance).
-4. `exact_isometry_and_orthogonality_on_R`: For EVERY `ω ∈ ℝ` and all 25 pairs `(a, b)` of
-   channels `{l, jz, j1, sz, sz1}`,
-   `∫_{-π/2}^{π/2} ρ₀(θ) ⟨M_a(ω; θ), M_b(ω; θ)⟩ dθ = c_a δ_{ab}`,
-   with `c_l = 100`, `c_jz = c_j1 = 200`, `c_sz = c_sz1 = 203/2`.
-5. `local_cV_causal`, `local_cT_causal`, `tail_dl_norm_sq`: `d_l = -2 e₀ ≠ 0` (`‖d_l‖² = 4 > 0`),
-   `d_jz = -d_l`, `d_sz = -(1/2) d_l`, and the local combinations `c_V = l + j_z`,
-   `c_T = (1/2) l + s_z` have exact pole cancellation at `ω = i/2`.
-6. `dispersion_l`, `dispersion_V1`, `dispersion_V2`, `dispersion_T1`, `dispersion_T2`:
-   ALL 20 two-horizon dispersion equations across all 4 parity sectors `(s₁, s₂) ∈ {0, 1}²`
-   vanish identically, and imply the full unreduced 2nd-order spin-1 (`D:two-horizon`) and
-   4th-order spin-2 dispersion identities.
+## Formally Certified Properties (zero `sorry`, zero warnings, standard axioms only)
+1. **Strict positive definiteness (`Gp_e_posDef`, `Gm_e_posDef`, `Gp_o_posDef`, `Gm_o_posDef`,
+   `Gs_posDef`, `Qmat_posDef`):** All six constant rational/Gaussian-rational fiber Gram blocks
+   are strictly positive definite (`Matrix.PosDef`), certified via exact Gershgorin diagonal
+   dominance (and 1-step Schur complement on pivot `1/4` for `Gp_e`, `Gm_e`, `Gs`).
+2. **Unitary parity covariance (`parity_preserves_fibers_and_totalIP`, `channel_parity`):**
+   The parity involution `P` preserves the total Hilbert-space inner product on `K`, fixes
+   `K_{c±}`, swaps `K_{s+} ↔ K_{s-}`, and acts on `{l, j_z, j_1, s_z, s_{z1}}` with signs
+   `(+, +, -, +, -)`.
+3. **Exact two-point isometry and mutual orthogonality on `ℝ`
+   (`exact_isometry_and_orthogonality_on_R`):** For EVERY `ω ∈ ℝ` and ALL 25 channel pairs
+   `(a, b)`, `⟨M_a(ω), M_b(ω)⟩_K = c_a δ_{ab}` with `c_l = 12005`, `c_{jz} = c_{j1} = 80000`,
+   `c_{sz} = c_{sz1} = 20000`.
+4. **Causality and non-vanishing tail (`local_cV_causal`, `local_cT_causal`, `tail_relations`,
+   `tail_dl_norm_sq`):** All five channel vectors lie in `H^∞(ℂ₊; K)` (built from the inner
+   Blaschke basis `ϕ₀, ϕ₁, ϕ₂, ϕ₃`); `c_V = l + j_z` and `c_T = (1/2) l + s_z` cancel the
+   `ω = i/2` Hankel pole identically; and `d_l = M_l(i/2) = -2 e₀ ≠ 0` has `‖d_l‖² = 4 > 0`,
+   `d_{jz} = -d_l`, `d_{sz} = -(1/2) d_l`.
+5. **Exact fiber-to-Mellin consistency and ALL 12 `(l), (V1), (V2)` Mellin dispersion
+   identities (`F_model_eq_four_fiber_pairing`, `dispersion_l`, `dispersion_V1`,
+   `dispersion_V2`, `reduced_V_implies_unreduced`):** The exact 4-fiber POVM matrix elements
+   equal `F_model_num` identically, and all 12 Mellin dispersion equations of `(l)`, `(V1)`,
+   and `(V2)` across all 4 parity sectors `(s₁, s₂) ∈ {0, 1}²` vanish identically over `ℂ`
+   (and algebraically imply the full unreduced 2nd-order spin-1 equation `D:two-horizon`).
+   Spin-2 `(T1), (T2)` equations are **not** asserted or enforced by this model.
 -/
 
 noncomputable section
 
-open Real Complex Matrix BigOperators Finset intervalIntegral
+open Real Complex Matrix BigOperators Finset
 open scoped ComplexOrder
 
 namespace PC12940
 
-/-! ### 0. Fast 6-Tuple Accessor with `@[simp]` Reduction -/
+/-! ### 0. Fast Tuple Accessors with `@[simp]` Reduction -/
 
-/-- Fast 6-element vector constructor with zero-cost `@[simp]` lookup lemmas. -/
+def vec4 {α : Type*} (a0 a1 a2 a3 : α) : Fin 4 → α
+  | ⟨0, _⟩ => a0
+  | ⟨1, _⟩ => a1
+  | ⟨2, _⟩ => a2
+  | ⟨3, _⟩ => a3
+
+@[simp] lemma vec4_0 {α : Type*} (a0 a1 a2 a3 : α) : vec4 a0 a1 a2 a3 0 = a0 := rfl
+@[simp] lemma vec4_1 {α : Type*} (a0 a1 a2 a3 : α) : vec4 a0 a1 a2 a3 1 = a1 := rfl
+@[simp] lemma vec4_2 {α : Type*} (a0 a1 a2 a3 : α) : vec4 a0 a1 a2 a3 2 = a2 := rfl
+@[simp] lemma vec4_3 {α : Type*} (a0 a1 a2 a3 : α) : vec4 a0 a1 a2 a3 3 = a3 := rfl
+
 def vec6 {α : Type*} (a0 a1 a2 a3 a4 a5 : α) : Fin 6 → α
   | ⟨0, _⟩ => a0
   | ⟨1, _⟩ => a1
@@ -63,655 +94,1210 @@ def vec6 {α : Type*} (a0 a1 a2 a3 a4 a5 : α) : Fin 6 → α
 @[simp] lemma vec6_4 {α : Type*} (a0 a1 a2 a3 a4 a5 : α) : vec6 a0 a1 a2 a3 a4 a5 4 = a4 := rfl
 @[simp] lemma vec6_5 {α : Type*} (a0 a1 a2 a3 a4 a5 : α) : vec6 a0 a1 a2 a3 a4 a5 5 = a5 := rfl
 
-/-! ### 1. Exact 6×6 Fiberwise Hermitian Gram Matrix `H(θ)` -/
+def vec12 {α : Type*} (a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 : α) : Fin 12 → α
+  | ⟨0, _⟩ => a0
+  | ⟨1, _⟩ => a1
+  | ⟨2, _⟩ => a2
+  | ⟨3, _⟩ => a3
+  | ⟨4, _⟩ => a4
+  | ⟨5, _⟩ => a5
+  | ⟨6, _⟩ => a6
+  | ⟨7, _⟩ => a7
+  | ⟨8, _⟩ => a8
+  | ⟨9, _⟩ => a9
+  | ⟨10, _⟩ => a10
+  | ⟨11, _⟩ => a11
 
-/-- Parameterized 6×6 Gram matrix in terms of `(c2, c4, s4) = (cos 2θ, cos 4θ, sin 4θ)`. -/
-def HmatOf (c2 c4 s4 : ℂ) : Matrix (Fin 6) (Fin 6) ℂ :=
-  vec6
-    (vec6 1                       (3 * c4)                         (3 * I * s4)               0    (-2 + 4 * c2 + 3 * c4)    (3 * I * s4))
-    (vec6 (3 * c4)                ((199 / 2 : ℂ) + 2 * c2 - 6 * c4) (-3 * I * s4)             2    (-1 - 2 * c2 - 9 * c4)    (-3 * I * s4))
-    (vec6 (-3 * I * s4)           (3 * I * s4)                     ((201 / 2 : ℂ) + 2 * c2)   0    (6 * I * s4)              (-1 + 2 * c2))
-    (vec6 0                       2                                0                          96   4                         0)
-    (vec6 (-2 + 4 * c2 + 3 * c4)  (-1 - 2 * c2 - 9 * c4)           (-6 * I * s4)              4    196                       0)
-    (vec6 (-3 * I * s4)           (3 * I * s4)                     (-1 + 2 * c2)              0    0                         200)
+@[simp] lemma vec12_0 {α : Type*} (a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 : α) : vec12 a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 0 = a0 := rfl
+@[simp] lemma vec12_1 {α : Type*} (a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 : α) : vec12 a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 1 = a1 := rfl
+@[simp] lemma vec12_2 {α : Type*} (a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 : α) : vec12 a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 2 = a2 := rfl
+@[simp] lemma vec12_3 {α : Type*} (a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 : α) : vec12 a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 3 = a3 := rfl
+@[simp] lemma vec12_4 {α : Type*} (a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 : α) : vec12 a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 4 = a4 := rfl
+@[simp] lemma vec12_5 {α : Type*} (a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 : α) : vec12 a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 5 = a5 := rfl
+@[simp] lemma vec12_6 {α : Type*} (a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 : α) : vec12 a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 6 = a6 := rfl
+@[simp] lemma vec12_7 {α : Type*} (a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 : α) : vec12 a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 7 = a7 := rfl
+@[simp] lemma vec12_8 {α : Type*} (a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 : α) : vec12 a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 8 = a8 := rfl
+@[simp] lemma vec12_9 {α : Type*} (a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 : α) : vec12 a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 9 = a9 := rfl
+@[simp] lemma vec12_10 {α : Type*} (a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 : α) : vec12 a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 10 = a10 := rfl
+@[simp] lemma vec12_11 {α : Type*} (a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 : α) : vec12 a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 11 = a11 := rfl
 
-/-- The 6×6 Hermitian fiberwise Gram matrix `H(θ)` for `{e₀, v_sz, v_sz1, v_l, v_jz, v_j1}`
-    at `(α, c_l, c_J) = (100, 100, 200)`. -/
-def Hmat (θ : ℝ) : Matrix (Fin 6) (Fin 6) ℂ :=
-  HmatOf ((Real.cos (2 * θ) : ℝ) : ℂ) ((Real.cos (4 * θ) : ℝ) : ℂ) ((Real.sin (4 * θ) : ℝ) : ℂ)
+private lemma sum_univ_eleven {M : Type*} [AddCommMonoid M] (f : Fin 11 → M) :
+    ∑ i : Fin 11, f i =
+      f 0 + f 1 + f 2 + f 3 + f 4 + f 5 + f 6 + f 7 + f 8 + f 9 + f 10 := by
+  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.succ_zero_eq_one,
+    Fin.succ_one_eq_two, Fin.reduceSucc, add_assoc]
 
-theorem Hmat_isHermitian (θ : ℝ) : (Hmat θ).IsHermitian := by
-  rw [Matrix.IsHermitian]
-  ext i j
-  simp only [Matrix.conjTranspose_apply, star_def, Hmat, HmatOf]
-  fin_cases i <;> fin_cases j <;>
-    simp only [vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Fin.zero_eta, Fin.mk_one,
-      Fin.isValue, Fin.reduceFinMk,
-      map_add, map_sub, map_mul, map_neg, map_div₀, map_one, map_zero, map_ofNat,
-      Complex.conj_I, Complex.conj_ofReal] <;> ring
+private lemma sum_univ_twelve {M : Type*} [AddCommMonoid M] (f : Fin 12 → M) :
+    ∑ i : Fin 12, f i =
+      f 0 + f 1 + f 2 + f 3 + f 4 + f 5 + f 6 + f 7 + f 8 + f 9 + f 10 + f 11 := by
+  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.succ_zero_eq_one,
+    Fin.succ_one_eq_two, Fin.reduceSucc, add_assoc]
 
-/-- Spatial parity signs on the 6 fiber vectors: even on `{e₀, v_sz, v_l, v_jz}`,
-    odd on `{v_sz1, v_j1}`. -/
-def paritySign : Fin 6 → ℂ := vec6 1 1 (-1) 1 1 (-1)
+/-! ### 1. Generic Strict Diagonal Dominance & 1-Step Schur Complement `PosDef` Lemmas -/
 
-/-- Exact invariance of `H(θ)` under spatial parity `θ ↦ -θ`. -/
-theorem Hmat_parity (θ : ℝ) (i j : Fin 6) :
-    Hmat (-θ) i j = paritySign i * paritySign j * Hmat θ i j := by
-  have hc2 : Real.cos (2 * -θ) = Real.cos (2 * θ) := by
-    rw [show 2 * -θ = -(2 * θ) by ring, Real.cos_neg]
-  have hc4 : Real.cos (4 * -θ) = Real.cos (4 * θ) := by
-    rw [show 4 * -θ = -(4 * θ) by ring, Real.cos_neg]
-  have hs4 : Real.sin (4 * -θ) = -Real.sin (4 * θ) := by
-    rw [show 4 * -θ = -(4 * θ) by ring, Real.sin_neg]
-  simp only [Hmat, HmatOf, paritySign, hc2, hc4, hs4, Complex.ofReal_neg]
-  fin_cases i <;> fin_cases j <;>
-    simp only [vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Fin.zero_eta, Fin.mk_one,
-      Fin.isValue, Fin.reduceFinMk] <;> ring
-
-/-! ### 2. Strict Positive Definiteness of `H(θ)` for ALL `θ ∈ ℝ` -/
-
-private lemma offdiag_re_lower_bound {s a b : ℂ} {M : ℝ} (hs : ‖s‖ ≤ M) :
-    -M * (‖a‖ ^ 2 + ‖b‖ ^ 2) ≤ 2 * (starRingEnd ℂ a * s * b).re := by
+private lemma re_conj_mul_lower_bound (a s b : ℂ) :
+    -(1 / 2 : ℝ) * ‖s‖ * (‖a‖ ^ 2 + ‖b‖ ^ 2) ≤ (starRingEnd ℂ a * s * b).re := by
   have h1 : -(starRingEnd ℂ a * s * b).re ≤ ‖starRingEnd ℂ a * s * b‖ := by
     have := Complex.abs_re_le_norm (starRingEnd ℂ a * s * b)
     linarith [neg_le_abs (starRingEnd ℂ a * s * b).re]
   have h2 : ‖starRingEnd ℂ a * s * b‖ = ‖a‖ * ‖s‖ * ‖b‖ := by
     rw [norm_mul, norm_mul, Complex.norm_conj]
-  have h3 : ‖a‖ * ‖s‖ * ‖b‖ ≤ M * (‖a‖ * ‖b‖) := by
-    have hab : 0 ≤ ‖a‖ * ‖b‖ := mul_nonneg (norm_nonneg a) (norm_nonneg b)
-    nlinarith
-  have h4 : 2 * (‖a‖ * ‖b‖) ≤ ‖a‖ ^ 2 + ‖b‖ ^ 2 := by
-    nlinarith [sq_nonneg (‖a‖ - ‖b‖)]
-  have hM : 0 ≤ M := le_trans (norm_nonneg s) hs
+  have h3 : 0 ≤ (‖a‖ - ‖b‖) ^ 2 := sq_nonneg _
+  have h4 : 0 ≤ ‖s‖ := norm_nonneg s
   nlinarith
 
-private lemma conj_mul_self_re (z : ℂ) : (starRingEnd ℂ z * z).re = ‖z‖ ^ 2 := by
-  rw [Complex.sq_norm, Complex.normSq_apply]
-  simp [Complex.mul_re, Complex.conj_re, Complex.conj_im]
-
-private lemma real_mul_conj_mul_self_re (r : ℝ) (z : ℂ) :
-    ((r : ℂ) * (starRingEnd ℂ z * z)).re = r * ‖z‖ ^ 2 := by
-  rw [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero, conj_mul_self_re]
-
-private lemma norm_ofReal_cos_le_one (x : ℝ) : ‖((Real.cos x : ℝ) : ℂ)‖ ≤ 1 := by
-  rw [Complex.norm_real, Real.norm_eq_abs]
-  exact Real.abs_cos_le_one x
-
-private lemma norm_ofReal_sin_le_one (x : ℝ) : ‖((Real.sin x : ℝ) : ℂ)‖ ≤ 1 := by
-  rw [Complex.norm_real, Real.norm_eq_abs]
-  exact Real.abs_sin_le_one x
-
-private lemma Hmat_quadForm_schur (θ : ℝ) (x : Fin 6 → ℂ) :
-    let c2 : ℂ := ((Real.cos (2 * θ) : ℝ) : ℂ)
-    let c4 : ℂ := ((Real.cos (4 * θ) : ℝ) : ℂ)
-    let s4 : ℂ := ((Real.sin (4 * θ) : ℝ) : ℂ)
-    let h01 : ℂ := 3 * c4
-    let h02 : ℂ := 3 * I * s4
-    let h04 : ℂ := -2 + 4 * c2 + 3 * c4
-    let h05 : ℂ := 3 * I * s4
-    let z0 : ℂ := x 0 + h01 * x 1 + h02 * x 2 + h04 * x 4 + h05 * x 5
-    let s11 : ℝ := 199 / 2 + 2 * Real.cos (2 * θ) - 6 * Real.cos (4 * θ) - 9 * (Real.cos (4 * θ)) ^ 2
-    let s22 : ℝ := 201 / 2 + 2 * Real.cos (2 * θ) - 9 * (Real.sin (4 * θ)) ^ 2
-    let s33 : ℝ := 96
-    let s44 : ℝ := 196 - (-2 + 4 * Real.cos (2 * θ) + 3 * Real.cos (4 * θ)) ^ 2
-    let s55 : ℝ := 200 - 9 * (Real.sin (4 * θ)) ^ 2
-    let s12 : ℂ := -3 * I * s4 - starRingEnd ℂ h01 * h02
-    let s13 : ℂ := 2
-    let s14 : ℂ := (-1 - 2 * c2 - 9 * c4) - starRingEnd ℂ h01 * h04
-    let s15 : ℂ := -3 * I * s4 - starRingEnd ℂ h01 * h05
-    let s24 : ℂ := 6 * I * s4 - starRingEnd ℂ h02 * h04
-    let s25 : ℂ := (-1 + 2 * c2) - starRingEnd ℂ h02 * h05
-    let s34 : ℂ := 4
-    let s45 : ℂ := -starRingEnd ℂ h04 * h05
-    (star x ⬝ᵥ (Hmat θ).mulVec x).re =
-      ‖z0‖ ^ 2 +
-      s11 * ‖x 1‖ ^ 2 + s22 * ‖x 2‖ ^ 2 + s33 * ‖x 3‖ ^ 2 + s44 * ‖x 4‖ ^ 2 + s55 * ‖x 5‖ ^ 2 +
-      2 * (starRingEnd ℂ (x 1) * s12 * x 2).re +
-      2 * (starRingEnd ℂ (x 1) * s13 * x 3).re +
-      2 * (starRingEnd ℂ (x 1) * s14 * x 4).re +
-      2 * (starRingEnd ℂ (x 1) * s15 * x 5).re +
-      2 * (starRingEnd ℂ (x 2) * s24 * x 4).re +
-      2 * (starRingEnd ℂ (x 2) * s25 * x 5).re +
-      2 * (starRingEnd ℂ (x 3) * s34 * x 4).re +
-      2 * (starRingEnd ℂ (x 4) * s45 * x 5).re := by
-  intro c2 c4 s4 h01 h02 h04 h05 z0 s11 s22 s33 s44 s55 s12 s13 s14 s15 s24 s25 s34 s45
-  have hschur_C :
-      star x ⬝ᵥ (Hmat θ).mulVec x =
-        starRingEnd ℂ z0 * z0 +
-        (s11 : ℂ) * (starRingEnd ℂ (x 1) * x 1) +
-        (s22 : ℂ) * (starRingEnd ℂ (x 2) * x 2) +
-        (s33 : ℂ) * (starRingEnd ℂ (x 3) * x 3) +
-        (s44 : ℂ) * (starRingEnd ℂ (x 4) * x 4) +
-        (s55 : ℂ) * (starRingEnd ℂ (x 5) * x 5) +
-        (starRingEnd ℂ (x 1) * s12 * x 2 + starRingEnd ℂ (starRingEnd ℂ (x 1) * s12 * x 2)) +
-        (starRingEnd ℂ (x 1) * s13 * x 3 + starRingEnd ℂ (starRingEnd ℂ (x 1) * s13 * x 3)) +
-        (starRingEnd ℂ (x 1) * s14 * x 4 + starRingEnd ℂ (starRingEnd ℂ (x 1) * s14 * x 4)) +
-        (starRingEnd ℂ (x 1) * s15 * x 5 + starRingEnd ℂ (starRingEnd ℂ (x 1) * s15 * x 5)) +
-        (starRingEnd ℂ (x 2) * s24 * x 4 + starRingEnd ℂ (starRingEnd ℂ (x 2) * s24 * x 4)) +
-        (starRingEnd ℂ (x 2) * s25 * x 5 + starRingEnd ℂ (starRingEnd ℂ (x 2) * s25 * x 5)) +
-        (starRingEnd ℂ (x 3) * s34 * x 4 + starRingEnd ℂ (starRingEnd ℂ (x 3) * s34 * x 4)) +
-        (starRingEnd ℂ (x 4) * s45 * x 5 + starRingEnd ℂ (starRingEnd ℂ (x 4) * s45 * x 5)) := by
-    simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_six, Pi.star_apply, star_def,
-      Hmat, HmatOf, vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5,
-      z0, h01, h02, h04, h05, c2, c4, s4,
-      s11, s22, s33, s44, s55, s12, s13, s14, s15, s24, s25, s34, s45,
-      map_add, map_sub, map_mul, map_neg, map_one, map_ofNat,
-      Complex.conj_I, Complex.conj_ofReal, Complex.conj_conj,
-      Complex.ofReal_add, Complex.ofReal_sub, Complex.ofReal_mul, Complex.ofReal_pow,
-      Complex.ofReal_div, Complex.ofReal_neg, Complex.ofReal_ofNat]
-    linear_combination
-      (9 * ((Real.sin (4 * θ) : ℝ) : ℂ) ^ 2 *
-        (starRingEnd ℂ (x 2) * x 2 + starRingEnd ℂ (x 5) * x 5)) * I_sq
-  rw [hschur_C]
-  simp only [Complex.add_re, conj_mul_self_re, real_mul_conj_mul_self_re, Complex.conj_re]
-  ring
-
-/-- **Strict positive definiteness of `H(θ)` for every `θ ∈ ℝ`**:
-    1-step Schur complement eliminating row/col `0` + Gershgorin diagonal dominance on the
-    5×5 Schur block `S(θ)`. -/
-theorem Hmat_quadForm_pos (θ : ℝ) (x : Fin 6 → ℂ) (hx : x ≠ 0) :
-    0 < (star x ⬝ᵥ (Hmat θ).mulVec x).re := by
-  let c2 : ℂ := ((Real.cos (2 * θ) : ℝ) : ℂ)
-  let c4 : ℂ := ((Real.cos (4 * θ) : ℝ) : ℂ)
-  let s4 : ℂ := ((Real.sin (4 * θ) : ℝ) : ℂ)
-  let h01 : ℂ := 3 * c4
-  let h02 : ℂ := 3 * I * s4
-  let h04 : ℂ := -2 + 4 * c2 + 3 * c4
-  let h05 : ℂ := 3 * I * s4
-  let z0 : ℂ := x 0 + h01 * x 1 + h02 * x 2 + h04 * x 4 + h05 * x 5
-  let s11 : ℝ := 199 / 2 + 2 * Real.cos (2 * θ) - 6 * Real.cos (4 * θ) - 9 * (Real.cos (4 * θ)) ^ 2
-  let s22 : ℝ := 201 / 2 + 2 * Real.cos (2 * θ) - 9 * (Real.sin (4 * θ)) ^ 2
-  let s33 : ℝ := 96
-  let s44 : ℝ := 196 - (-2 + 4 * Real.cos (2 * θ) + 3 * Real.cos (4 * θ)) ^ 2
-  let s55 : ℝ := 200 - 9 * (Real.sin (4 * θ)) ^ 2
-  let s12 : ℂ := -3 * I * s4 - starRingEnd ℂ h01 * h02
-  let s13 : ℂ := 2
-  let s14 : ℂ := (-1 - 2 * c2 - 9 * c4) - starRingEnd ℂ h01 * h04
-  let s15 : ℂ := -3 * I * s4 - starRingEnd ℂ h01 * h05
-  let s24 : ℂ := 6 * I * s4 - starRingEnd ℂ h02 * h04
-  let s25 : ℂ := (-1 + 2 * c2) - starRingEnd ℂ h02 * h05
-  let s34 : ℂ := 4
-  let s45 : ℂ := -starRingEnd ℂ h04 * h05
-  have hschur :
-      (star x ⬝ᵥ (Hmat θ).mulVec x).re =
-        ‖z0‖ ^ 2 +
-        s11 * ‖x 1‖ ^ 2 + s22 * ‖x 2‖ ^ 2 + 96 * ‖x 3‖ ^ 2 + s44 * ‖x 4‖ ^ 2 + s55 * ‖x 5‖ ^ 2 +
-        2 * (starRingEnd ℂ (x 1) * s12 * x 2).re +
-        2 * (starRingEnd ℂ (x 1) * s13 * x 3).re +
-        2 * (starRingEnd ℂ (x 1) * s14 * x 4).re +
-        2 * (starRingEnd ℂ (x 1) * s15 * x 5).re +
-        2 * (starRingEnd ℂ (x 2) * s24 * x 4).re +
-        2 * (starRingEnd ℂ (x 2) * s25 * x 5).re +
-        2 * (starRingEnd ℂ (x 3) * s34 * x 4).re +
-        2 * (starRingEnd ℂ (x 4) * s45 * x 5).re :=
-    Hmat_quadForm_schur θ x
-  have hc2_le : |Real.cos (2 * θ)| ≤ 1 := Real.abs_cos_le_one (2 * θ)
-  have hc4_le : |Real.cos (4 * θ)| ≤ 1 := Real.abs_cos_le_one (4 * θ)
-  have hs4_le : |Real.sin (4 * θ)| ≤ 1 := Real.abs_sin_le_one (4 * θ)
-  have hc2_n : ‖c2‖ ≤ 1 := norm_ofReal_cos_le_one (2 * θ)
-  have hc4_n : ‖c4‖ ≤ 1 := norm_ofReal_cos_le_one (4 * θ)
-  have hs4_n : ‖s4‖ ≤ 1 := norm_ofReal_sin_le_one (4 * θ)
-  have hh01 : ‖h01‖ ≤ 3 := by
-    change ‖(3 : ℂ) * c4‖ ≤ 3
-    rw [norm_mul, Complex.norm_ofNat]; linarith
-  have hh02 : ‖h02‖ ≤ 3 := by
-    change ‖(3 : ℂ) * I * s4‖ ≤ 3
-    rw [norm_mul, norm_mul, Complex.norm_ofNat, Complex.norm_I, mul_one]; linarith
-  have hh05 : ‖h05‖ ≤ 3 := hh02
-  have hh04 : ‖h04‖ ≤ 9 := by
-    change ‖(-2 : ℂ) + 4 * c2 + 3 * c4‖ ≤ 9
-    calc ‖(-2 : ℂ) + 4 * c2 + 3 * c4‖
-        ≤ ‖(-2 : ℂ) + 4 * c2‖ + ‖(3 : ℂ) * c4‖ := norm_add_le _ _
-      _ ≤ ‖(-2 : ℂ)‖ + ‖(4 : ℂ) * c2‖ + ‖(3 : ℂ) * c4‖ := by linarith [norm_add_le (-2 : ℂ) (4 * c2)]
-      _ = 2 + 4 * ‖c2‖ + 3 * ‖c4‖ := by
-          rw [norm_neg, Complex.norm_ofNat, norm_mul, Complex.norm_ofNat, norm_mul, Complex.norm_ofNat]
-      _ ≤ 9 := by linarith
-  have hb12 : ‖s12‖ ≤ 12 := by
-    calc ‖s12‖ ≤ ‖(-3 : ℂ) * I * s4‖ + ‖starRingEnd ℂ h01 * h02‖ := norm_sub_le _ _
-      _ = 3 * ‖s4‖ + ‖h01‖ * ‖h02‖ := by
-          rw [norm_mul, norm_mul, norm_neg, Complex.norm_ofNat, Complex.norm_I, mul_one,
-            norm_mul, Complex.norm_conj]
-      _ ≤ 12 := by
-          have := mul_le_mul hh01 hh02 (norm_nonneg h02) (by norm_num)
-          linarith
-  have hb13 : ‖s13‖ ≤ 2 := by
-    change ‖(2 : ℂ)‖ ≤ 2; rw [Complex.norm_ofNat]
-  have hb14 : ‖s14‖ ≤ 39 := by
-    have ht1 : ‖(-1 : ℂ) - 2 * c2 - 9 * c4‖ ≤ 12 := by
-      calc ‖(-1 : ℂ) - 2 * c2 - 9 * c4‖
-          ≤ ‖(-1 : ℂ) - 2 * c2‖ + ‖(9 : ℂ) * c4‖ := norm_sub_le _ _
-        _ ≤ ‖(-1 : ℂ)‖ + ‖(2 : ℂ) * c2‖ + ‖(9 : ℂ) * c4‖ := by linarith [norm_sub_le (-1 : ℂ) (2 * c2)]
-        _ = 1 + 2 * ‖c2‖ + 9 * ‖c4‖ := by
-            rw [norm_neg, norm_one, norm_mul, Complex.norm_ofNat, norm_mul, Complex.norm_ofNat]
-        _ ≤ 12 := by linarith
-    calc ‖s14‖ ≤ ‖(-1 : ℂ) - 2 * c2 - 9 * c4‖ + ‖starRingEnd ℂ h01 * h04‖ := norm_sub_le _ _
-      _ = ‖(-1 : ℂ) - 2 * c2 - 9 * c4‖ + ‖h01‖ * ‖h04‖ := by rw [norm_mul, Complex.norm_conj]
-      _ ≤ 39 := by
-          have := mul_le_mul hh01 hh04 (norm_nonneg h04) (by norm_num)
-          linarith
-  have hb15 : ‖s15‖ ≤ 12 := by
-    calc ‖s15‖ ≤ ‖(-3 : ℂ) * I * s4‖ + ‖starRingEnd ℂ h01 * h05‖ := norm_sub_le _ _
-      _ = 3 * ‖s4‖ + ‖h01‖ * ‖h05‖ := by
-          rw [norm_mul, norm_mul, norm_neg, Complex.norm_ofNat, Complex.norm_I, mul_one,
-            norm_mul, Complex.norm_conj]
-      _ ≤ 12 := by
-          have := mul_le_mul hh01 hh05 (norm_nonneg h05) (by norm_num)
-          linarith
-  have hb24 : ‖s24‖ ≤ 33 := by
-    calc ‖s24‖ ≤ ‖(6 : ℂ) * I * s4‖ + ‖starRingEnd ℂ h02 * h04‖ := norm_sub_le _ _
-      _ = 6 * ‖s4‖ + ‖h02‖ * ‖h04‖ := by
-          rw [norm_mul, norm_mul, Complex.norm_ofNat, Complex.norm_I, mul_one,
-            norm_mul, Complex.norm_conj]
-      _ ≤ 33 := by
-          have := mul_le_mul hh02 hh04 (norm_nonneg h04) (by norm_num)
-          linarith
-  have hb25 : ‖s25‖ ≤ 12 := by
-    have ht1 : ‖(-1 : ℂ) + 2 * c2‖ ≤ 3 := by
-      calc ‖(-1 : ℂ) + 2 * c2‖ ≤ ‖(-1 : ℂ)‖ + ‖(2 : ℂ) * c2‖ := norm_add_le _ _
-        _ = 1 + 2 * ‖c2‖ := by rw [norm_neg, norm_one, norm_mul, Complex.norm_ofNat]
-        _ ≤ 3 := by linarith
-    calc ‖s25‖ ≤ ‖(-1 : ℂ) + 2 * c2‖ + ‖starRingEnd ℂ h02 * h05‖ := norm_sub_le _ _
-      _ = ‖(-1 : ℂ) + 2 * c2‖ + ‖h02‖ * ‖h05‖ := by rw [norm_mul, Complex.norm_conj]
-      _ ≤ 12 := by
-          have := mul_le_mul hh02 hh05 (norm_nonneg h05) (by norm_num)
-          linarith
-  have hb34 : ‖s34‖ ≤ 4 := by
-    change ‖(4 : ℂ)‖ ≤ 4; rw [Complex.norm_ofNat]
-  have hb45 : ‖s45‖ ≤ 27 := by
-    show ‖-starRingEnd ℂ h04 * h05‖ ≤ 27
-    rw [norm_mul, norm_neg, Complex.norm_conj]
-    have := mul_le_mul hh04 hh05 (norm_nonneg h05) (by norm_num)
+/-- Any Hermitian `n × n` complex matrix satisfying strict Gershgorin diagonal dominance is
+    strictly positive definite (`Matrix.PosDef`). -/
+theorem posDef_of_strictDiagDom {n : ℕ} {M : Matrix (Fin n) (Fin n) ℂ}
+    (hH : M.IsHermitian)
+    (hdom : ∀ i : Fin n, ∑ j ∈ Finset.univ.erase i, ‖M i j‖ < (M i i).re) :
+    M.PosDef := by
+  refine ⟨hH, fun x hx => ?_⟩
+  have hre : (star x ⬝ᵥ M.mulVec x).re =
+      ∑ i : Fin n, ∑ j : Fin n, (starRingEnd ℂ (x i) * M i j * x j).re := by
+    simp only [dotProduct, Matrix.mulVec, Pi.star_apply, star_def, Finset.mul_sum,
+      Complex.re_sum, mul_assoc]
+  have hsplit : ∀ i : Fin n,
+      (∑ j : Fin n, (starRingEnd ℂ (x i) * M i j * x j).re) =
+        (M i i).re * ‖x i‖ ^ 2 +
+        ∑ j ∈ Finset.univ.erase i, (starRingEnd ℂ (x i) * M i j * x j).re := by
+    intro i
+    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i)]
+    congr 1
+    have hprod : starRingEnd ℂ (x i) * M i i * x i = M i i * ((‖x i‖ ^ 2 : ℝ) : ℂ) := by
+      have hns : starRingEnd ℂ (x i) * x i = ((Complex.normSq (x i) : ℝ) : ℂ) := by
+        rw [mul_comm, Complex.mul_conj]
+      rw [Complex.sq_norm]
+      calc starRingEnd ℂ (x i) * M i i * x i = M i i * (starRingEnd ℂ (x i) * x i) := by ring
+        _ = M i i * ((Complex.normSq (x i) : ℝ) : ℂ) := by rw [hns]
+    rw [hprod, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero]
+  have hbound_off :
+      ∑ i : Fin n, ∑ j ∈ Finset.univ.erase i, (starRingEnd ℂ (x i) * M i j * x j).re ≥
+      -(∑ i : Fin n, (∑ j ∈ Finset.univ.erase i, ‖M i j‖) * ‖x i‖ ^ 2) := by
+    have hstep1 :
+        ∑ i : Fin n, ∑ j ∈ Finset.univ.erase i, (starRingEnd ℂ (x i) * M i j * x j).re ≥
+        ∑ i : Fin n, ∑ j ∈ Finset.univ.erase i, (-(1 / 2 : ℝ) * ‖M i j‖ * (‖x i‖ ^ 2 + ‖x j‖ ^ 2)) := by
+      gcongr with i _ j _
+      exact re_conj_mul_lower_bound (x i) (M i j) (x j)
+    have hsym : ∀ i j : Fin n, ‖M j i‖ = ‖M i j‖ := by
+      intro i j
+      have hij := congr_fun (congr_fun hH j) i
+      simp only [Matrix.conjTranspose_apply, star_def] at hij
+      rw [← hij, Complex.norm_conj]
+    have hswap :
+        ∑ i : Fin n, ∑ j ∈ Finset.univ.erase i, ‖M i j‖ * ‖x j‖ ^ 2 =
+        ∑ i : Fin n, ∑ j ∈ Finset.univ.erase i, ‖M i j‖ * ‖x i‖ ^ 2 := by
+      have hrewrite : ∀ f : Fin n → Fin n → ℝ,
+          ∑ i : Fin n, ∑ j ∈ Finset.univ.erase i, f i j =
+          ∑ i : Fin n, ∑ j : Fin n, if j = i then 0 else f i j := by
+        intro f
+        congr 1; ext i
+        rw [← Finset.sum_erase_add _ _ (Finset.mem_univ i), if_pos rfl, add_zero]
+        refine Finset.sum_congr rfl fun j hj => ?_
+        rw [if_neg (Finset.ne_of_mem_erase hj)]
+      rw [hrewrite, hrewrite, Finset.sum_comm]
+      refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+      by_cases h : i = j
+      · subst h; simp
+      · rw [if_neg h, if_neg (Ne.symm h), hsym]
+    have hsimp :
+        ∑ i : Fin n, ∑ j ∈ Finset.univ.erase i, (-(1 / 2 : ℝ) * ‖M i j‖ * (‖x i‖ ^ 2 + ‖x j‖ ^ 2)) =
+        -(∑ i : Fin n, (∑ j ∈ Finset.univ.erase i, ‖M i j‖) * ‖x i‖ ^ 2) := by
+      have hexp : ∀ i : Fin n,
+          ∑ j ∈ Finset.univ.erase i, (-(1 / 2 : ℝ) * ‖M i j‖ * (‖x i‖ ^ 2 + ‖x j‖ ^ 2)) =
+          -(1 / 2 : ℝ) * (∑ j ∈ Finset.univ.erase i, ‖M i j‖ * ‖x i‖ ^ 2) +
+          -(1 / 2 : ℝ) * (∑ j ∈ Finset.univ.erase i, ‖M i j‖ * ‖x j‖ ^ 2) := by
+        intro i
+        rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+        refine Finset.sum_congr rfl fun j _ => by ring
+      simp_rw [hexp, Finset.sum_add_distrib, ← Finset.mul_sum, hswap]
+      have hfactor : ∑ i : Fin n, (∑ j ∈ Finset.univ.erase i, ‖M i j‖) * ‖x i‖ ^ 2 =
+          ∑ i : Fin n, ∑ j ∈ Finset.univ.erase i, ‖M i j‖ * ‖x i‖ ^ 2 := by
+        refine Finset.sum_congr rfl fun i _ => Finset.sum_mul _ _ _
+      rw [hfactor]; ring
     linarith
-  have hd11 : 82 ≤ s11 := by
-    dsimp only [s11]
-    have hsq : (Real.cos (4 * θ)) ^ 2 ≤ 1 := by
-      rw [← sq_abs, sq]
-      have := mul_le_mul hc4_le hc4_le (abs_nonneg _) (by norm_num)
-      linarith
-    linarith [abs_le.mp hc2_le, abs_le.mp hc4_le]
-  have hd22 : 89 ≤ s22 := by
-    dsimp only [s22]
-    have hsq : (Real.sin (4 * θ)) ^ 2 ≤ 1 := by
-      rw [← sq_abs, sq]
-      have := mul_le_mul hs4_le hs4_le (abs_nonneg _) (by norm_num)
-      linarith
-    linarith [abs_le.mp hc2_le]
-  have hd44 : 115 ≤ s44 := by
-    dsimp only [s44]
-    have ha : |(-2 : ℝ) + 4 * Real.cos (2 * θ) + 3 * Real.cos (4 * θ)| ≤ 9 := by
-      rw [abs_le]; constructor <;> linarith [abs_le.mp hc2_le, abs_le.mp hc4_le]
-    have hsq : (-2 + 4 * Real.cos (2 * θ) + 3 * Real.cos (4 * θ)) ^ 2 ≤ 81 := by
-      rw [← sq_abs, sq]
-      have := mul_le_mul ha ha (abs_nonneg _) (by norm_num)
-      linarith
+  have hquad_ge : (star x ⬝ᵥ M.mulVec x).re ≥
+      ∑ i : Fin n, ((M i i).re - ∑ j ∈ Finset.univ.erase i, ‖M i j‖) * ‖x i‖ ^ 2 := by
+    rw [hre]
+    simp_rw [hsplit, Finset.sum_add_distrib]
+    have : ∑ i : Fin n, ((M i i).re - ∑ j ∈ Finset.univ.erase i, ‖M i j‖) * ‖x i‖ ^ 2 =
+        (∑ i : Fin n, (M i i).re * ‖x i‖ ^ 2) -
+        (∑ i : Fin n, (∑ j ∈ Finset.univ.erase i, ‖M i j‖) * ‖x i‖ ^ 2) := by
+      rw [← Finset.sum_sub_distrib]
+      refine Finset.sum_congr rfl fun i _ => by ring
     linarith
-  have hd55 : 191 ≤ s55 := by
-    dsimp only [s55]
-    have hsq : (Real.sin (4 * θ)) ^ 2 ≤ 1 := by
-      rw [← sq_abs, sq]
-      have := mul_le_mul hs4_le hs4_le (abs_nonneg _) (by norm_num)
-      linarith
+  have hpos_re : 0 < (star x ⬝ᵥ M.mulVec x).re := by
+    have hex : ∃ i : Fin n, x i ≠ 0 := by
+      by_contra hall
+      push_neg at hall
+      exact hx (funext hall)
+    rcases hex with ⟨i₀, hi₀⟩
+    have hsum_pos : 0 < ∑ i : Fin n, ((M i i).re - ∑ j ∈ Finset.univ.erase i, ‖M i j‖) * ‖x i‖ ^ 2 := by
+      apply Finset.sum_pos'
+      · intro i _
+        exact mul_nonneg (by linarith [hdom i]) (sq_nonneg _)
+      · exact ⟨i₀, Finset.mem_univ i₀,
+          mul_pos (by linarith [hdom i₀]) (sq_pos_of_pos (norm_pos_iff.mpr hi₀))⟩
     linarith
-  have ho12 := offdiag_re_lower_bound (a := x 1) (b := x 2) hb12
-  have ho13 := offdiag_re_lower_bound (a := x 1) (b := x 3) hb13
-  have ho14 := offdiag_re_lower_bound (a := x 1) (b := x 4) hb14
-  have ho15 := offdiag_re_lower_bound (a := x 1) (b := x 5) hb15
-  have ho24 := offdiag_re_lower_bound (a := x 2) (b := x 4) hb24
-  have ho25 := offdiag_re_lower_bound (a := x 2) (b := x 5) hb25
-  have ho34 := offdiag_re_lower_bound (a := x 3) (b := x 4) hb34
-  have ho45 := offdiag_re_lower_bound (a := x 4) (b := x 5) hb45
-  have hm1 := mul_le_mul_of_nonneg_right hd11 (sq_nonneg ‖x 1‖)
-  have hm2 := mul_le_mul_of_nonneg_right hd22 (sq_nonneg ‖x 2‖)
-  have hm4 := mul_le_mul_of_nonneg_right hd44 (sq_nonneg ‖x 4‖)
-  have hm5 := mul_le_mul_of_nonneg_right hd55 (sq_nonneg ‖x 5‖)
-  have hlower :
-      ‖z0‖ ^ 2 + 17 * ‖x 1‖ ^ 2 + 32 * ‖x 2‖ ^ 2 + 90 * ‖x 3‖ ^ 2 + 12 * ‖x 4‖ ^ 2 + 140 * ‖x 5‖ ^ 2 ≤
-        (star x ⬝ᵥ (Hmat θ).mulVec x).re := by
-    rw [hschur]
-    linarith [hm1, hm2, hm4, hm5, ho12, ho13, ho14, ho15, ho24, ho25, ho34, ho45]
-  by_cases htail : x 1 = 0 ∧ x 2 = 0 ∧ x 3 = 0 ∧ x 4 = 0 ∧ x 5 = 0
-  · rcases htail with ⟨h1, h2, h3, h4, h5⟩
-    have hx0 : x 0 ≠ 0 := by
-      intro h0
-      apply hx
-      ext i
-      fin_cases i <;> assumption
-    have hz0 : z0 = x 0 := by simp [z0, h1, h2, h4, h5]
-    have hpos : 0 < ‖z0‖ ^ 2 := by
-      rw [hz0]
-      exact sq_pos_of_pos (norm_pos_iff.mpr hx0)
-    linarith [hlower, hpos, sq_nonneg ‖x 1‖, sq_nonneg ‖x 2‖, sq_nonneg ‖x 3‖, sq_nonneg ‖x 4‖, sq_nonneg ‖x 5‖]
-  · push_neg at htail
-    have hsum_pos :
-        0 < 17 * ‖x 1‖ ^ 2 + 32 * ‖x 2‖ ^ 2 + 90 * ‖x 3‖ ^ 2 + 12 * ‖x 4‖ ^ 2 + 140 * ‖x 5‖ ^ 2 := by
-      by_cases h1 : x 1 ≠ 0
-      · have := sq_pos_of_pos (norm_pos_iff.mpr h1)
-        linarith [sq_nonneg ‖x 2‖, sq_nonneg ‖x 3‖, sq_nonneg ‖x 4‖, sq_nonneg ‖x 5‖]
-      · push_neg at h1
-        by_cases h2 : x 2 ≠ 0
-        · have := sq_pos_of_pos (norm_pos_iff.mpr h2)
-          linarith [sq_nonneg ‖x 1‖, sq_nonneg ‖x 3‖, sq_nonneg ‖x 4‖, sq_nonneg ‖x 5‖]
-        · push_neg at h2
-          by_cases h3 : x 3 ≠ 0
-          · have := sq_pos_of_pos (norm_pos_iff.mpr h3)
-            linarith [sq_nonneg ‖x 1‖, sq_nonneg ‖x 2‖, sq_nonneg ‖x 4‖, sq_nonneg ‖x 5‖]
-          · push_neg at h3
-            by_cases h4 : x 4 ≠ 0
-            · have := sq_pos_of_pos (norm_pos_iff.mpr h4)
-              linarith [sq_nonneg ‖x 1‖, sq_nonneg ‖x 2‖, sq_nonneg ‖x 3‖, sq_nonneg ‖x 5‖]
-            · push_neg at h4
-              have h5 : x 5 ≠ 0 := htail h1 h2 h3 h4
-              have := sq_pos_of_pos (norm_pos_iff.mpr h5)
-              linarith [sq_nonneg ‖x 1‖, sq_nonneg ‖x 2‖, sq_nonneg ‖x 3‖, sq_nonneg ‖x 4‖]
-    linarith [hlower, hsum_pos, sq_nonneg ‖z0‖]
-
-/-- Full Mathlib `Matrix.PosDef` certification of `H(θ)` for all `θ ∈ ℝ`. -/
-theorem Hmat_posDef (θ : ℝ) : (Hmat θ).PosDef := by
-  refine ⟨Hmat_isHermitian θ, fun x hx => ?_⟩
-  have hre := Hmat_quadForm_pos θ x hx
-  have him : (star x ⬝ᵥ (Hmat θ).mulVec x).im = 0 := by
-    have hh := (Hmat_isHermitian θ).eq
-    have hconj : starRingEnd ℂ (star x ⬝ᵥ (Hmat θ).mulVec x) = star x ⬝ᵥ (Hmat θ).mulVec x := by
+  have him0 : (star x ⬝ᵥ M.mulVec x).im = 0 := by
+    have hself : starRingEnd ℂ (star x ⬝ᵥ M.mulVec x) = star x ⬝ᵥ M.mulVec x := by
       simp only [dotProduct, Matrix.mulVec, Pi.star_apply, star_def, map_sum, map_mul,
         Complex.conj_conj, Finset.mul_sum]
       rw [Finset.sum_comm]
-      apply Finset.sum_congr rfl; intro i _
-      apply Finset.sum_congr rfl; intro j _
-      have hij : starRingEnd ℂ (Hmat θ j i) = Hmat θ i j := by
-        have := congr_fun (congr_fun hh i) j
-        simpa [Matrix.conjTranspose_apply] using this
+      refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+      have hij : starRingEnd ℂ (M j i) = M i j := by
+        simpa [Matrix.conjTranspose_apply, star_def] using congr_fun (congr_fun hH i) j
       rw [hij]; ring
-    have := congr_arg Complex.im hconj
+    have := congr_arg Complex.im hself
     simp at this
     linarith
-  rw [Complex.pos_iff]
-  exact ⟨hre, him.symm⟩
+  rw [Complex.lt_def]
+  exact ⟨by simpa using hpos_re, by simpa using him0.symm⟩
 
-/-! ### 3. The 5 Channel Mellin Vectors, Exact Causality, Tail Relations, and Isometry on `ℝ` -/
+/-- 1-step Schur complement on index `0` combined with strict Gershgorin diagonal dominance
+    on the `n × n` Schur complement `S` certifies `M.PosDef` for `(n + 1) × (n + 1)` Hermitian `M`. -/
+theorem posDef_of_schur_strictDiagDom {n : ℕ} {M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ}
+    (hH : M.IsHermitian)
+    (h0_im : (M 0 0).im = 0)
+    (h0_pos : 0 < (M 0 0).re)
+    (hdom : ∀ i : Fin n,
+      let S : Matrix (Fin n) (Fin n) ℂ :=
+        Matrix.of fun a b => M a.succ b.succ - M a.succ 0 * M 0 b.succ / M 0 0
+      ∑ j ∈ Finset.univ.erase i, ‖S i j‖ < (S i i).re) :
+    M.PosDef := by
+  let S : Matrix (Fin n) (Fin n) ℂ :=
+    Matrix.of fun a b => M a.succ b.succ - M a.succ 0 * M 0 b.succ / M 0 0
+  have hM00_real : M 0 0 = ((M 0 0).re : ℂ) := Complex.ext rfl (by simpa using h0_im)
+  have hM00_ne : M 0 0 ≠ 0 := by
+    intro h0
+    have := congr_arg Complex.re h0
+    simp at this
+    linarith
+  have hS_herm : S.IsHermitian := by
+    rw [Matrix.IsHermitian]
+    ext a b
+    simp only [Matrix.conjTranspose_apply, star_def, S, Matrix.of_apply, map_sub, map_div₀, map_mul]
+    have hab : starRingEnd ℂ (M b.succ a.succ) = M a.succ b.succ := by
+      simpa [Matrix.conjTranspose_apply, star_def] using congr_fun (congr_fun hH a.succ) b.succ
+    have ha0 : starRingEnd ℂ (M b.succ 0) = M 0 b.succ := by
+      simpa [Matrix.conjTranspose_apply, star_def] using congr_fun (congr_fun hH 0) b.succ
+    have h0b : starRingEnd ℂ (M 0 a.succ) = M a.succ 0 := by
+      simpa [Matrix.conjTranspose_apply, star_def] using congr_fun (congr_fun hH a.succ) 0
+    have h00 : starRingEnd ℂ (M 0 0) = M 0 0 := by
+      simpa [Matrix.conjTranspose_apply, star_def] using congr_fun (congr_fun hH 0) 0
+    rw [hab, ha0, h0b, h00, mul_comm (M 0 b.succ) (M a.succ 0)]
+  have hS_pd : S.PosDef := posDef_of_strictDiagDom hS_herm hdom
+  refine ⟨hH, fun x hx => ?_⟩
+  let y : Fin n → ℂ := fun i => x i.succ
+  let z : ℂ := x 0 + (∑ j : Fin n, M 0 j.succ * y j) / M 0 0
+  have hschur_id :
+      star x ⬝ᵥ M.mulVec x =
+        M 0 0 * (starRingEnd ℂ z * z) + star y ⬝ᵥ S.mulVec y := by
+    have hsym0 : ∀ a : Fin n, starRingEnd ℂ (M 0 a.succ) = M a.succ 0 := fun a => by
+      simpa [Matrix.conjTranspose_apply, star_def] using congr_fun (congr_fun hH a.succ) 0
+    have h00c : starRingEnd ℂ (M 0 0) = M 0 0 := by
+      simpa [Matrix.conjTranspose_apply, star_def] using congr_fun (congr_fun hH 0) 0
+    have hlhs : star x ⬝ᵥ M.mulVec x =
+        starRingEnd ℂ (x 0) * M 0 0 * x 0 +
+        starRingEnd ℂ (x 0) * (∑ j : Fin n, M 0 j.succ * y j) +
+        (∑ i : Fin n, starRingEnd ℂ (y i) * M i.succ 0) * x 0 +
+        ∑ i : Fin n, ∑ j : Fin n, starRingEnd ℂ (y i) * M i.succ j.succ * y j := by
+      simp only [dotProduct, Matrix.mulVec, Pi.star_apply, star_def, Fin.sum_univ_succ,
+        mul_add, Finset.mul_sum, Finset.sum_mul, Finset.sum_add_distrib, y, mul_assoc]
+      have hcomm : ∑ i : Fin n, starRingEnd ℂ (x i.succ) * (M i.succ 0 * x 0) =
+          ∑ i : Fin n, starRingEnd ℂ (x i.succ) * M i.succ 0 * x 0 :=
+        Finset.sum_congr rfl fun i _ => by ring
+      have hcomm2 : ∑ i : Fin n, ∑ j : Fin n, starRingEnd ℂ (x i.succ) * (M i.succ j.succ * x j.succ) =
+          ∑ i : Fin n, ∑ j : Fin n, starRingEnd ℂ (x i.succ) * M i.succ j.succ * x j.succ :=
+        Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+      have hcomm3 : ∑ j : Fin n, starRingEnd ℂ (x 0) * (M 0 j.succ * x j.succ) =
+          ∑ j : Fin n, starRingEnd ℂ (x 0) * M 0 j.succ * x j.succ :=
+        Finset.sum_congr rfl fun j _ => by ring
+      rw [hcomm, hcomm2, hcomm3]
+      ring
+    have hz_conj : starRingEnd ℂ z =
+        starRingEnd ℂ (x 0) + (∑ i : Fin n, starRingEnd ℂ (y i) * M i.succ 0) / M 0 0 := by
+      simp only [z, map_add, map_div₀, map_sum, map_mul, h00c]
+      congr 2
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [hsym0 i, mul_comm]
+    have hrhs_S : star y ⬝ᵥ S.mulVec y =
+        (∑ i : Fin n, ∑ j : Fin n, starRingEnd ℂ (y i) * M i.succ j.succ * y j) -
+        (∑ i : Fin n, starRingEnd ℂ (y i) * M i.succ 0) *
+          (∑ j : Fin n, M 0 j.succ * y j) / M 0 0 := by
+      have h1 : star y ⬝ᵥ S.mulVec y =
+          ∑ i : Fin n, ∑ j : Fin n,
+            (starRingEnd ℂ (y i) * M i.succ j.succ * y j -
+             starRingEnd ℂ (y i) * M i.succ 0 * (M 0 j.succ * y j) / M 0 0) := by
+        simp only [dotProduct, Matrix.mulVec, Pi.star_apply, star_def, S, Matrix.of_apply,
+          Finset.mul_sum]
+        refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+      rw [h1]
+      simp_rw [Finset.sum_sub_distrib]
+      congr 1
+      rw [Finset.sum_mul_sum, Finset.sum_div]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [Finset.sum_div]
+    rw [hlhs, hz_conj, hrhs_S]
+    simp only [z]
+    field_simp [hM00_ne]
+    ring
+  have hterm1_im : (M 0 0 * (starRingEnd ℂ z * z)).im = 0 := by
+    rw [hM00_real, mul_comm (starRingEnd ℂ z) z, Complex.mul_conj, ← Complex.ofReal_mul,
+      Complex.ofReal_im]
+  have hterm1_re : (M 0 0 * (starRingEnd ℂ z * z)).re = (M 0 0).re * ‖z‖ ^ 2 := by
+    rw [hM00_real, mul_comm (starRingEnd ℂ z) z, Complex.mul_conj, ← Complex.ofReal_mul,
+      Complex.ofReal_re, Complex.ofReal_re, Complex.sq_norm]
+  have hterm1_nonneg : (0 : ℂ) ≤ M 0 0 * (starRingEnd ℂ z * z) := by
+    rw [Complex.le_def]
+    exact ⟨by rw [hterm1_re]; positivity, by simpa using hterm1_im.symm⟩
+  by_cases hy : y = 0
+  · have hz_ne : z ≠ 0 := by
+      have hx0 : x 0 ≠ 0 := by
+        intro h0
+        apply hx
+        ext k
+        refine Fin.cases h0 (fun j => ?_) k
+        simpa [y] using congr_fun hy j
+      simp only [z, hy, Pi.zero_apply, mul_zero, Finset.sum_const_zero, zero_div, add_zero]
+      exact hx0
+    have hS0 : star y ⬝ᵥ S.mulVec y = 0 := by simp [hy]
+    rw [hschur_id, hS0, add_zero, Complex.lt_def]
+    exact ⟨by rw [hterm1_re]; exact mul_pos h0_pos (sq_pos_of_pos (norm_pos_iff.mpr hz_ne)),
+      by simpa using hterm1_im.symm⟩
+  · have hSy_pos : (0 : ℂ) < star y ⬝ᵥ S.mulVec y := hS_pd.2 y hy
+    rw [hschur_id]
+    exact add_pos_of_nonneg_of_pos hterm1_nonneg hSy_pos
 
+/-! ### 2. The Six Constant Rational Fiber Gram Blocks of the Single Commuting POVM -/
+
+/-- Even-core 6×6 Gram matrix on fiber `K_{c+}` for `(e₀, v₁, v_l, w₁, w₂, w₃)`. -/
+def Gp_e : Matrix (Fin 6) (Fin 6) ℂ :=
+  vec6
+    (vec6 (1 / 4 : ℂ)  (33 / 4 : ℂ)    0    (-1)  (-1 / 5 : ℂ) (1 / 5 : ℂ))
+    (vec6 (33 / 4 : ℂ) (15999 / 2 : ℂ) 1    (-22) (1 / 10 : ℂ) (-3 / 5 : ℂ))
+    (vec6 0            1               4000 2     0            0)
+    (vec6 (-1)         (-22)           2    4000  0            0)
+    (vec6 (-1 / 5 : ℂ) (1 / 10 : ℂ)    0    0     4000         0)
+    (vec6 (1 / 5 : ℂ)  (-3 / 5 : ℂ)    0    0     0            4000)
+
+/-- Even-core 6×6 Gram matrix on fiber `K_{c-}` for `(e₀, v₁, v_l, w₁, w₂, w₃)`. -/
+def Gm_e : Matrix (Fin 6) (Fin 6) ℂ :=
+  vec6
+    (vec6 (1 / 4 : ℂ)   (-33 / 4 : ℂ)   0    (-3) (3 / 5 : ℂ)   (7 / 5 : ℂ))
+    (vec6 (-33 / 4 : ℂ) (15999 / 2 : ℂ) 1    22   (23 / 10 : ℂ) (-9 / 5 : ℂ))
+    (vec6 0             1               4000 2    0             0)
+    (vec6 (-3)          22              2    4000 0             0)
+    (vec6 (3 / 5 : ℂ)   (23 / 10 : ℂ)   0    0    4000          0)
+    (vec6 (7 / 5 : ℂ)   (-9 / 5 : ℂ)    0    0    0             4000)
+
+/-- Odd-core 6×6 Gram matrix on fiber `K_{c+}` for `(u₀, u₁, r₀, r₁, r₂, r₃)`. -/
+def Gp_o : Matrix (Fin 6) (Fin 6) ℂ :=
+  vec6
+    (vec6 3000          0             (-44 / 3 : ℂ) (38 / 3 : ℂ)  (-5 / 3 : ℂ)   (-1 / 3 : ℂ))
+    (vec6 0             3000          4             (-14 / 3 : ℂ) (-26 / 15 : ℂ) (2 / 5 : ℂ))
+    (vec6 (-44 / 3 : ℂ) 4             8000          0             0              0)
+    (vec6 (38 / 3 : ℂ)  (-14 / 3 : ℂ) 0             8000          0              0)
+    (vec6 (-5 / 3 : ℂ)  (-26 / 15 : ℂ) 0            0             8000           0)
+    (vec6 (-1 / 3 : ℂ)  (2 / 5 : ℂ)   0             0             0              8000)
+
+/-- Odd-core 6×6 Gram matrix on fiber `K_{c-}` for `(u₀, u₁, r₀, r₁, r₂, r₃)`. -/
+def Gm_o : Matrix (Fin 6) (Fin 6) ℂ :=
+  vec6
+    (vec6 3000          0             (28 / 3 : ℂ)  (-16 / 3 : ℂ) (13 / 3 : ℂ)   (-1 / 3 : ℂ))
+    (vec6 0             3000          (-4)          (19 / 3 : ℂ)  (-74 / 15 : ℂ) (3 / 5 : ℂ))
+    (vec6 (28 / 3 : ℂ)  (-4)          8000          0             0              0)
+    (vec6 (-16 / 3 : ℂ) (19 / 3 : ℂ)  0             8000          0              0)
+    (vec6 (13 / 3 : ℂ)  (-74 / 15 : ℂ) 0            0             8000           0)
+    (vec6 (-1 / 3 : ℂ)  (3 / 5 : ℂ)   0             0             0              8000)
+
+/-- The 6×6 real block `B_s = (1/2) Is4_eo` encoding the purely imaginary off-diagonal block
+    `i · B_s` of the 12×12 Hermitian Gram matrix `Gs` on fibers `K_{s+}` and `K_{s-}`. -/
+def Bs_eo : Matrix (Fin 6) (Fin 6) ℂ :=
+  vec6
+    (vec6 (-21 / 4 : ℂ) 0 (-2) (9 / 2 : ℂ) (-12 / 5 : ℂ) (-1 / 10 : ℂ))
+    (vec6 0             0 0    (-9)        3             0)
+    (vec6 0             0 0    0           0             0)
+    (vec6 13            0 0    0           0             0)
+    (vec6 (7 / 2 : ℂ)   0 0    0           0             0)
+    (vec6 0             0 0    0           0             0)
+
+/-- The 12×12 Hermitian Gram matrix `Gs` shared by fibers `K_{s+}` and `K_{s-}`,
+    ordered as `(e₀, v₁, v_l, w₁, w₂, w₃, u₀, u₁, r₀, r₁, r₂, r₃)`, stored via `vec12`
+    for zero-cost `@[simp]` evaluation. -/
+def Gs : Matrix (Fin 12) (Fin 12) ℂ :=
+  vec12
+    (vec12 (1/4 : ℂ) 0 0 0 0 0 ((-21/4 : ℂ)*I) 0 ((-2 : ℂ)*I) ((9/2 : ℂ)*I) ((-12/5 : ℂ)*I) ((-1/10 : ℂ)*I))
+    (vec12 0 2000 0 0 0 0 0 0 0 ((-9 : ℂ)*I) ((3 : ℂ)*I) 0)
+    (vec12 0 0 2000 0 0 0 0 0 0 0 0 0)
+    (vec12 0 0 0 2000 0 0 ((13 : ℂ)*I) 0 0 0 0 0)
+    (vec12 0 0 0 0 2000 0 ((7/2 : ℂ)*I) 0 0 0 0 0)
+    (vec12 0 0 0 0 0 2000 0 0 0 0 0 0)
+    (vec12 ((21/4 : ℂ)*I) 0 0 ((-13 : ℂ)*I) ((-7/2 : ℂ)*I) 0 2000 0 0 0 0 0)
+    (vec12 0 0 0 0 0 0 0 2000 0 0 0 0)
+    (vec12 ((2 : ℂ)*I) 0 0 0 0 0 0 0 2000 0 0 0)
+    (vec12 ((-9/2 : ℂ)*I) ((9 : ℂ)*I) 0 0 0 0 0 0 0 2000 0 0)
+    (vec12 ((12/5 : ℂ)*I) ((-3 : ℂ)*I) 0 0 0 0 0 0 0 0 2000 0)
+    (vec12 ((1/10 : ℂ)*I) 0 0 0 0 0 0 0 0 0 0 2000)
+
+/-- The 4×4 auxiliary Gram matrix `Q = 20000 I₄ - M_{jz,base}` for `(a₀, a₁, a₂, a₃)`
+    (split equally as `(1/2) Q` on `K_{c+}` and `(1/2) Q` on `K_{c-}`). -/
+def Qmat : Matrix (Fin 4) (Fin 4) ℂ :=
+  vec4
+    (vec4 19996         8             (-4 / 5 : ℂ)     (-16 / 5 : ℂ))
+    (vec4 8             7936          (32 / 5 : ℂ)     (128 / 5 : ℂ))
+    (vec4 (-4 / 5 : ℂ)  (32 / 5 : ℂ)  (199984 / 25 : ℂ) (-64 / 25 : ℂ))
+    (vec4 (-16 / 5 : ℂ) (128 / 5 : ℂ) (-64 / 25 : ℂ)   (199744 / 25 : ℂ))
+
+/-! ### 3. Hermiticity and Strict Positive Definiteness of ALL Six Fiber Gram Blocks -/
+
+theorem Qmat_isHermitian : Qmat.IsHermitian := by
+  rw [Matrix.IsHermitian]; ext i j
+  simp only [Matrix.conjTranspose_apply, star_def, Qmat]
+  fin_cases i <;> fin_cases j <;>
+    simp only [vec4_0, vec4_1, vec4_2, vec4_3, Fin.zero_eta, Fin.mk_one, Fin.isValue,
+      Fin.reduceFinMk, map_neg, map_div₀, map_ofNat]
+
+theorem Qmat_posDef : Qmat.PosDef := by
+  apply posDef_of_strictDiagDom Qmat_isHermitian
+  intro i
+  fin_cases i <;>
+    simp only [Fin.zero_eta, Fin.mk_one, Fin.isValue, Fin.reduceFinMk,
+      Finset.sum_erase_eq_sub, Finset.mem_univ, Fin.sum_univ_four,
+      Qmat, vec4_0, vec4_1, vec4_2, vec4_3] <;> norm_num
+
+theorem Gp_o_isHermitian : Gp_o.IsHermitian := by
+  rw [Matrix.IsHermitian]; ext i j
+  simp only [Matrix.conjTranspose_apply, star_def, Gp_o]
+  fin_cases i <;> fin_cases j <;>
+    simp only [vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Fin.zero_eta, Fin.mk_one,
+      Fin.isValue, Fin.reduceFinMk, map_neg, map_div₀, map_zero, map_one, map_ofNat]
+
+theorem Gp_o_posDef : Gp_o.PosDef := by
+  apply posDef_of_strictDiagDom Gp_o_isHermitian
+  intro i
+  fin_cases i <;>
+    simp only [Fin.zero_eta, Fin.mk_one, Fin.isValue, Fin.reduceFinMk,
+      Finset.sum_erase_eq_sub, Finset.mem_univ, Fin.sum_univ_six,
+      Gp_o, vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5] <;> norm_num
+
+theorem Gm_o_isHermitian : Gm_o.IsHermitian := by
+  rw [Matrix.IsHermitian]; ext i j
+  simp only [Matrix.conjTranspose_apply, star_def, Gm_o]
+  fin_cases i <;> fin_cases j <;>
+    simp only [vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Fin.zero_eta, Fin.mk_one,
+      Fin.isValue, Fin.reduceFinMk, map_neg, map_div₀, map_zero, map_one, map_ofNat]
+
+theorem Gm_o_posDef : Gm_o.PosDef := by
+  apply posDef_of_strictDiagDom Gm_o_isHermitian
+  intro i
+  fin_cases i <;>
+    simp only [Fin.zero_eta, Fin.mk_one, Fin.isValue, Fin.reduceFinMk,
+      Finset.sum_erase_eq_sub, Finset.mem_univ, Fin.sum_univ_six,
+      Gm_o, vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5] <;> norm_num
+
+theorem Gp_e_isHermitian : Gp_e.IsHermitian := by
+  rw [Matrix.IsHermitian]; ext i j
+  simp only [Matrix.conjTranspose_apply, star_def, Gp_e]
+  fin_cases i <;> fin_cases j <;>
+    simp only [vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Fin.zero_eta, Fin.mk_one,
+      Fin.isValue, Fin.reduceFinMk, map_neg, map_div₀, map_zero, map_one, map_ofNat]
+
+theorem Gp_e_posDef : Gp_e.PosDef := by
+  apply posDef_of_schur_strictDiagDom Gp_e_isHermitian
+    (by simp [Gp_e]) (by simp [Gp_e])
+  intro i
+  fin_cases i <;>
+    simp only [Fin.zero_eta, Fin.mk_one, Fin.isValue, Fin.reduceFinMk, Fin.succ_zero_eq_one,
+      Fin.succ_one_eq_two, Fin.reduceSucc, Finset.sum_erase_eq_sub, Finset.mem_univ,
+      Fin.sum_univ_five, Matrix.of_apply, Gp_e, vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5] <;>
+    norm_num
+
+theorem Gm_e_isHermitian : Gm_e.IsHermitian := by
+  rw [Matrix.IsHermitian]; ext i j
+  simp only [Matrix.conjTranspose_apply, star_def, Gm_e]
+  fin_cases i <;> fin_cases j <;>
+    simp only [vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Fin.zero_eta, Fin.mk_one,
+      Fin.isValue, Fin.reduceFinMk, map_neg, map_div₀, map_zero, map_one, map_ofNat]
+
+theorem Gm_e_posDef : Gm_e.PosDef := by
+  apply posDef_of_schur_strictDiagDom Gm_e_isHermitian
+    (by simp [Gm_e]) (by simp [Gm_e])
+  intro i
+  fin_cases i <;>
+    simp only [Fin.zero_eta, Fin.mk_one, Fin.isValue, Fin.reduceFinMk, Fin.succ_zero_eq_one,
+      Fin.succ_one_eq_two, Fin.reduceSucc, Finset.sum_erase_eq_sub, Finset.mem_univ,
+      Fin.sum_univ_five, Matrix.of_apply, Gm_e, vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5] <;>
+    norm_num
+
+theorem Gs_isHermitian : Gs.IsHermitian := by
+  rw [Matrix.IsHermitian]; ext i j
+  simp only [Matrix.conjTranspose_apply, star_def, Gs]
+  fin_cases i <;> fin_cases j <;>
+    simp only [vec12_0, vec12_1, vec12_2, vec12_3, vec12_4, vec12_5,
+      vec12_6, vec12_7, vec12_8, vec12_9, vec12_10, vec12_11,
+      Fin.zero_eta, Fin.mk_one, Fin.isValue, Fin.reduceFinMk,
+      map_neg, map_mul, map_div₀, map_zero, map_one, map_ofNat, Complex.conj_I] <;> ring
+
+private lemma norm_mul_I_eq (z : ℂ) : ‖z * I‖ = ‖z‖ := by
+  rw [norm_mul, Complex.norm_I, mul_one]
+
+private lemma mul_I_mul_I (a b : ℂ) : a * I * (b * I) = -(a * b) := by
+  linear_combination a * b * Complex.I_sq
+
+theorem Gs_posDef : Gs.PosDef := by
+  apply posDef_of_schur_strictDiagDom Gs_isHermitian
+    (by simp [Gs]) (by simp [Gs])
+  intro i
+  fin_cases i <;>
+    simp only [Fin.zero_eta, Fin.mk_one, Fin.isValue, Fin.reduceFinMk, Fin.succ_zero_eq_one,
+      Fin.succ_one_eq_two, Fin.reduceSucc, Finset.sum_erase_eq_sub, Finset.mem_univ,
+      sum_univ_eleven, Matrix.of_apply, Gs,
+      vec12_0, vec12_1, vec12_2, vec12_3, vec12_4, vec12_5,
+      vec12_6, vec12_7, vec12_8, vec12_9, vec12_10, vec12_11] <;>
+    norm_num [mul_I_mul_I, norm_mul_I_eq, Complex.norm_I]
+
+/-! ### 4. Four-Fiber Hilbert Space Structure, Unitary Parity, and Channel Vectors -/
+
+/-- A vector in the 58-dimensional multiplicity space `K = K_{c+} ⊕ K_{c-} ⊕ K_{s+} ⊕ K_{s-}`
+    represented by its even-core (`Fin 6`), odd-core (`Fin 6`), `e_⊥` (`ℂ`), and auxiliary
+    `a₀..a₃` (`Fin 4`) components, distributed across `c±` and `s±` with parity signs
+    `(+1, -1)` on `(even, odd)` in `s-`. -/
+structure KVec where
+  ev   : Fin 6 → ℂ
+  od   : Fin 6 → ℂ
+  perp : ℂ
+  aux  : Fin 4 → ℂ
+
+/-- The parity involution `P` on `K`: acts as `+1` on `ev, perp, aux` and `-1` on `od`,
+    which swaps `K_{s+} ↔ K_{s-}` and preserves `K_{c+}` and `K_{c-}` blockwise. -/
+def parityOp (v : KVec) : KVec where
+  ev   := v.ev
+  od   := fun i => -(v.od i)
+  perp := v.perp
+  aux  := v.aux
+
+/-- Embed `(e, o)` into `Fin 12 → ℂ` via `vec12` for instant `@[simp]` lookup. -/
+def toS12 (e o : Fin 6 → ℂ) : Fin 12 → ℂ :=
+  vec12 (e 0) (e 1) (e 2) (e 3) (e 4) (e 5) (o 0) (o 1) (o 2) (o 3) (o 4) (o 5)
+
+/-- Exact closed-form block formula for the `Gs` sesquilinear form on `K_{s±}`. -/
+def gsBlockForm (e₁ o₁ e₂ o₂ : Fin 6 → ℂ) : ℂ :=
+  (1 / 4 : ℂ) * e₁ 0 * e₂ 0 +
+  2000 * (e₁ 1 * e₂ 1 + e₁ 2 * e₂ 2 + e₁ 3 * e₂ 3 + e₁ 4 * e₂ 4 + e₁ 5 * e₂ 5 +
+          o₁ 0 * o₂ 0 + o₁ 1 * o₂ 1 + o₁ 2 * o₂ 2 + o₁ 3 * o₂ 3 + o₁ 4 * o₂ 4 + o₁ 5 * o₂ 5) +
+  I * (e₁ ⬝ᵥ Bs_eo.mulVec o₂) - I * (o₁ ⬝ᵥ Bs_eoᵀ.mulVec e₂)
+
+/-- Exact equivalence between the 12×12 `Gs` bilinear/sesquilinear form and `gsBlockForm`. -/
+theorem toS12_Gs_eq_gsBlockForm (e₁ o₁ e₂ o₂ : Fin 6 → ℂ) :
+    toS12 e₁ o₁ ⬝ᵥ Gs.mulVec (toS12 e₂ o₂) = gsBlockForm e₁ o₁ e₂ o₂ := by
+  simp only [toS12, gsBlockForm, Gs, Bs_eo, dotProduct, Matrix.mulVec, Matrix.transpose_apply,
+    sum_univ_twelve, Fin.sum_univ_six,
+    vec12_0, vec12_1, vec12_2, vec12_3, vec12_4, vec12_5,
+    vec12_6, vec12_7, vec12_8, vec12_9, vec12_10, vec12_11,
+    vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5]
+  ring
+
+/-- Exact inner product on each of the four commuting POVM fibers. -/
+def fiberIP_cp (v w : KVec) : ℂ :=
+  star v.ev ⬝ᵥ Gp_e.mulVec w.ev + star v.od ⬝ᵥ Gp_o.mulVec w.od +
+    (1 / 2 : ℂ) * starRingEnd ℂ v.perp * w.perp +
+    (1 / 2 : ℂ) * (star v.aux ⬝ᵥ Qmat.mulVec w.aux)
+
+def fiberIP_cm (v w : KVec) : ℂ :=
+  star v.ev ⬝ᵥ Gm_e.mulVec w.ev + star v.od ⬝ᵥ Gm_o.mulVec w.od +
+    (1 / 2 : ℂ) * starRingEnd ℂ v.perp * w.perp +
+    (1 / 2 : ℂ) * (star v.aux ⬝ᵥ Qmat.mulVec w.aux)
+
+def fiberIP_sp (v w : KVec) : ℂ :=
+  star (toS12 v.ev v.od) ⬝ᵥ Gs.mulVec (toS12 w.ev w.od)
+
+def fiberIP_sm (v w : KVec) : ℂ :=
+  star (toS12 v.ev (fun i => -(v.od i))) ⬝ᵥ Gs.mulVec (toS12 w.ev (fun i => -(w.od i)))
+
+private lemma fiberIP_sp_eq (v w : KVec) :
+    fiberIP_sp v w = gsBlockForm (star v.ev) (star v.od) w.ev w.od := by
+  unfold fiberIP_sp
+  have hstar : star (toS12 v.ev v.od) = toS12 (star v.ev) (star v.od) := by
+    ext i; fin_cases i <;> rfl
+  rw [hstar, toS12_Gs_eq_gsBlockForm]
+
+private lemma fiberIP_sm_eq (v w : KVec) :
+    fiberIP_sm v w = gsBlockForm (star v.ev) (fun i => -(star v.od i)) w.ev (fun i => -(w.od i)) := by
+  unfold fiberIP_sm
+  have hstar : star (toS12 v.ev (fun i => -(v.od i))) =
+      toS12 (star v.ev) (fun i => -(star v.od i)) := by
+    ext i; fin_cases i <;> simp [toS12, Pi.star_apply]
+  rw [hstar, toS12_Gs_eq_gsBlockForm]
+
+/-- Total Hilbert-space inner product on `K = K_{c+} ⊕ K_{c-} ⊕ K_{s+} ⊕ K_{s-}`
+    (equivalently `⟨v | μ(ℝ) | w⟩` since every fiber density has `m₀ = 1`). -/
+def totalIP (v w : KVec) : ℂ :=
+  fiberIP_cp v w + fiberIP_cm v w + fiberIP_sp v w + fiberIP_sm v w
+
+/-- Exact unitary parity invariance of the total inner product and fiber swapping:
+    `fiberIP_{c±}(Pv, Pw) = fiberIP_{c±}(v, w)`, `fiberIP_{s±}(Pv, Pw) = fiberIP_{s∓}(v, w)`,
+    matching `p_{c±}(-θ) = p_{c±}(θ)` and `p_{s±}(-θ) = p_{s∓}(θ)`. -/
+theorem parity_preserves_fibers_and_totalIP (v w : KVec) :
+    fiberIP_cp (parityOp v) (parityOp w) = fiberIP_cp v w ∧
+    fiberIP_cm (parityOp v) (parityOp w) = fiberIP_cm v w ∧
+    fiberIP_sp (parityOp v) (parityOp w) = fiberIP_sm v w ∧
+    fiberIP_sm (parityOp v) (parityOp w) = fiberIP_sp v w ∧
+    totalIP (parityOp v) (parityOp w) = totalIP v w := by
+  have hneg_od : ∀ (M : Matrix (Fin 6) (Fin 6) ℂ),
+      star (fun i => -(v.od i)) ⬝ᵥ M.mulVec (fun i => -(w.od i)) =
+      star v.od ⬝ᵥ M.mulVec w.od := by
+    intro M
+    simp only [dotProduct, Matrix.mulVec, Pi.star_apply, star_def, map_neg, mul_neg, neg_mul,
+      neg_neg, Finset.mul_sum, Finset.sum_neg_distrib]
+  have hcp : fiberIP_cp (parityOp v) (parityOp w) = fiberIP_cp v w := by
+    unfold fiberIP_cp parityOp; dsimp only; rw [hneg_od Gp_o]
+  have hcm : fiberIP_cm (parityOp v) (parityOp w) = fiberIP_cm v w := by
+    unfold fiberIP_cm parityOp; dsimp only; rw [hneg_od Gm_o]
+  have hsp : fiberIP_sp (parityOp v) (parityOp w) = fiberIP_sm v w := rfl
+  have hsm : fiberIP_sm (parityOp v) (parityOp w) = fiberIP_sp v w := by
+    unfold fiberIP_sm fiberIP_sp parityOp; dsimp only
+    have h1 : (fun i => -(-(v.od i))) = v.od := by ext i; ring
+    have h2 : (fun i => -(-(w.od i))) = w.od := by ext i; ring
+    rw [h1, h2]
+  exact ⟨hcp, hcm, hsp, hsm, by unfold totalIP; rw [hcp, hcm, hsp, hsm]; ring⟩
+
+/-- The five vacuum channels of 2+1D Sections 2–4. -/
 inductive Channel
   | l | jz | j1 | sz | sz1
   deriving DecidableEq
 
-/-- Coefficient vector in the 6-element fiber basis `{e₀, v_sz, v_sz1, v_l, v_jz, v_j1}`. -/
-def channelCoeff (a : Channel) (ω : ℂ) : Fin 6 → ℂ :=
+/-- The five channel Mellin vectors `M_l, M_{jz}, K_{j1}, M_{sz}, K_{sz1} ∈ H^∞(ℂ₊; K)`. -/
+def chVec (a : Channel) (ω : ℂ) : KVec :=
+  let p0 := phi0 ω
+  let p1 := phi1 ω
+  let p2 := phi2 ω
+  let p3 := phi3 ω
+  let pw := 8 * p1 - (4 / 5 : ℂ) * p2 - (16 / 5 : ℂ) * p3
   match a with
-  | .l   => vec6 (-2) 0 0 (blaschke ω) 0 0
-  | .jz  => vec6 2 0 0 0 (blaschke ω) 0
-  | .j1  => vec6 0 0 0 0 0 1
-  | .sz  => vec6 1 (blaschke ω) 0 0 0 0
-  | .sz1 => vec6 0 0 1 0 0 0
+  | .l   => ⟨vec6 (-2 * p0) 0 p1 0 0 0, vec6 0 0 0 0 0 0, p1, vec4 0 0 0 0⟩
+  | .jz  => ⟨vec6 (2 * p0) 0 0 p1 p2 p3, vec6 0 0 0 0 0 0, -(p1 * pw),
+             vec4 (p1 * p0) (p1 * p1) (p1 * p2) (p1 * p3)⟩
+  | .j1  => ⟨vec6 0 0 0 0 0 0, vec6 0 0 p0 p1 p2 p3, 0, vec4 0 0 0 0⟩
+  | .sz  => ⟨vec6 p0 p1 0 0 0 0, vec6 0 0 0 0 0 0, 0, vec4 0 0 0 0⟩
+  | .sz1 => ⟨vec6 0 0 0 0 0 0, vec6 p0 p1 0 0 0 0, 0, vec4 0 0 0 0⟩
 
-theorem tail_dl : channelCoeff .l ((1 / 2 : ℂ) * I) = fun i => if i = 0 then -2 else 0 := by
-  ext i
-  simp only [channelCoeff, blaschke_at_half_I]
-  fin_cases i <;> simp
+/-- Exact two-point channel normalizations `c_a` (`c_{jz} = c_{j1} = 80000`, `c_{sz} = c_{sz1} = 20000`). -/
+def channelNormSq : Channel → ℂ
+  | .l   => 12005
+  | .jz  => 80000
+  | .j1  => 80000
+  | .sz  => 20000
+  | .sz1 => 20000
 
-theorem tail_djz_eq_neg_dl :
-    channelCoeff .jz ((1 / 2 : ℂ) * I) = -channelCoeff .l ((1 / 2 : ℂ) * I) := by
-  ext i
-  simp only [channelCoeff, blaschke_at_half_I, Pi.neg_apply]
-  fin_cases i <;> simp
+/-- Exact parity eigenvalues of the five channel vectors (`+1` on `l, j_z, s_z`, `-1` on `j_1, s_{z1}`). -/
+theorem channel_parity (a : Channel) (ω : ℂ) :
+    match a with
+    | .l | .jz | .sz => parityOp (chVec a ω) = chVec a ω
+    | .j1 | .sz1     => parityOp (chVec a ω) =
+        ⟨(chVec a ω).ev, fun i => -((chVec a ω).od i), (chVec a ω).perp, (chVec a ω).aux⟩ := by
+  cases a <;> simp only [chVec, parityOp]
+  · congr 1; ext i; fin_cases i <;> simp
+  · congr 1; ext i; fin_cases i <;> simp
+  · congr 1; ext i; fin_cases i <;> simp
 
-theorem tail_dsz_eq_neg_half_dl :
-    channelCoeff .sz ((1 / 2 : ℂ) * I) = -(1 / 2 : ℂ) • channelCoeff .l ((1 / 2 : ℂ) * I) := by
-  ext i
-  simp only [channelCoeff, blaschke_at_half_I, Pi.smul_apply, smul_eq_mul]
-  fin_cases i <;> simp
+/-! ### 5. Exact Non-Vanishing Tail `‖d_l‖² = 4 > 0` and Local Causality of `c_V, c_T` -/
 
-theorem tail_dl_norm_sq (θ : ℝ) :
-    star (channelCoeff .l ((1 / 2 : ℂ) * I)) ⬝ᵥ
-      (Hmat θ).mulVec (channelCoeff .l ((1 / 2 : ℂ) * I)) = 4 := by
-  rw [tail_dl]
-  simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_six, Pi.star_apply, star_def,
-    Hmat, HmatOf, vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5,
-    Fin.isValue, Fin.reduceEq, ↓reduceIte, map_neg, map_zero, map_ofNat]
+/-- Exact closed-form reduction of `totalIP` for arbitrary vectors `v, w ∈ K`:
+    the `i · Bs_eo` cross terms between `ev` and `od` cancel identically between `s+` and `s-`. -/
+theorem totalIP_simplified (v w : KVec) :
+    totalIP v w =
+      star v.ev ⬝ᵥ (Gp_e + Gm_e).mulVec w.ev +
+      (1 / 2 : ℂ) * starRingEnd ℂ (v.ev 0) * w.ev 0 +
+      4000 * (starRingEnd ℂ (v.ev 1) * w.ev 1 + starRingEnd ℂ (v.ev 2) * w.ev 2 +
+              starRingEnd ℂ (v.ev 3) * w.ev 3 + starRingEnd ℂ (v.ev 4) * w.ev 4 +
+              starRingEnd ℂ (v.ev 5) * w.ev 5) +
+      star v.od ⬝ᵥ (Gp_o + Gm_o).mulVec w.od +
+      4000 * (starRingEnd ℂ (v.od 0) * w.od 0 + starRingEnd ℂ (v.od 1) * w.od 1 +
+              starRingEnd ℂ (v.od 2) * w.od 2 + starRingEnd ℂ (v.od 3) * w.od 3 +
+              starRingEnd ℂ (v.od 4) * w.od 4 + starRingEnd ℂ (v.od 5) * w.od 5) +
+      starRingEnd ℂ v.perp * w.perp +
+      star v.aux ⬝ᵥ Qmat.mulVec w.aux := by
+  unfold totalIP
+  rw [fiberIP_sp_eq, fiberIP_sm_eq]
+  unfold fiberIP_cp fiberIP_cm gsBlockForm
+  simp only [dotProduct, Matrix.mulVec, Matrix.add_apply, Matrix.transpose_apply,
+    Pi.star_apply, star_def, Fin.sum_univ_six, Fin.sum_univ_four]
   ring
 
+/-- Exact tail vector `d_l = M_l(i/2) = -2 e₀ ≠ 0` has `‖d_l‖²_K = 4 > 0`. -/
+theorem tail_dl_norm_sq :
+    totalIP (chVec .l ((1 / 2 : ℂ) * I)) (chVec .l ((1 / 2 : ℂ) * I)) = 4 := by
+  rw [totalIP_simplified]
+  simp only [chVec, phi0, phi1_at_half_I, dotProduct, Matrix.mulVec, Matrix.add_apply,
+    Pi.star_apply, star_def, Fin.sum_univ_six, Fin.sum_univ_four,
+    Gp_e, Gm_e, Gp_o, Gm_o, Qmat,
+    vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, vec4_0, vec4_1, vec4_2, vec4_3,
+    map_neg, map_mul, map_zero, map_one, map_ofNat]
+  ring
+
+/-- Exact tail relations `d_{jz} = -d_l` and `d_{sz} = -(1/2) d_l` at `ω = i/2`. -/
+theorem tail_relations :
+    (∀ i, (chVec .l ((1 / 2 : ℂ) * I)).ev i + (chVec .jz ((1 / 2 : ℂ) * I)).ev i = 0) ∧
+    ((chVec .l ((1 / 2 : ℂ) * I)).perp + (chVec .jz ((1 / 2 : ℂ) * I)).perp = 0) ∧
+    (∀ i, (chVec .l ((1 / 2 : ℂ) * I)).aux i + (chVec .jz ((1 / 2 : ℂ) * I)).aux i = 0) ∧
+    (∀ i, (1 / 2 : ℂ) * (chVec .l ((1 / 2 : ℂ) * I)).ev i + (chVec .sz ((1 / 2 : ℂ) * I)).ev i = 0) ∧
+    ((1 / 2 : ℂ) * (chVec .l ((1 / 2 : ℂ) * I)).perp + (chVec .sz ((1 / 2 : ℂ) * I)).perp = 0) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro i; fin_cases i <;>
+      simp only [chVec, phi0, phi1_at_half_I, phi2_at_half_I, phi3_at_half_I,
+        vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Fin.zero_eta, Fin.mk_one,
+        Fin.isValue, Fin.reduceFinMk] <;> ring
+  · simp only [chVec, phi1_at_half_I, phi2_at_half_I, phi3_at_half_I]; ring
+  · intro i; fin_cases i <;>
+      simp only [chVec, phi0, phi1_at_half_I, phi2_at_half_I, phi3_at_half_I,
+        vec4_0, vec4_1, vec4_2, vec4_3, Fin.zero_eta, Fin.mk_one,
+        Fin.isValue, Fin.reduceFinMk] <;> ring
+  · intro i; fin_cases i <;>
+      simp only [chVec, phi0, phi1_at_half_I,
+        vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Fin.zero_eta, Fin.mk_one,
+        Fin.isValue, Fin.reduceFinMk] <;> ring
+  · simp only [chVec, phi1_at_half_I]; ring
+
+/-- Exact causality of the local vector channel `c_V = l + j_z`: multiplying by the Hankel
+    transfer `mellinTransfer ω = (1/2 - iω)/(1/2 + iω)` cancels the pole at `ω = i/2` identically. -/
 theorem local_cV_causal {ω : ℂ}
     (h1 : (1 / 2 : ℂ) + I * ω ≠ 0) (h2 : ω + (1 / 2 : ℂ) * I ≠ 0) :
-    mellinTransfer ω • (channelCoeff .l ω + channelCoeff .jz ω) =
-      fun i => if i = 3 ∨ i = 4 then -1 else 0 := by
-  ext i
-  have hm := mellinTransfer_mul_blaschke h1 h2
-  fin_cases i <;> simp [channelCoeff, hm]
+    let m := mellinTransfer ω
+    let b2 := blaschkeN (3 / 2) ω
+    let b3 := blaschkeN (5 / 2) ω
+    let pw := 8 * phi1 ω - (4 / 5 : ℂ) * phi2 ω - (16 / 5 : ℂ) * phi3 ω
+    (∀ i, m * ((chVec .l ω).ev i + (chVec .jz ω).ev i) =
+      vec6 0 0 (-1) (-1) (-b2) (-(b2 * b3)) i) ∧
+    (m * ((chVec .l ω).perp + (chVec .jz ω).perp) = -(1 - pw)) ∧
+    (∀ i, m * ((chVec .l ω).aux i + (chVec .jz ω).aux i) =
+      vec4 (-(phi0 ω)) (-(phi1 ω)) (-(phi2 ω)) (-(phi3 ω)) i) := by
+  have hmb : mellinTransfer ω * blaschkeN (1 / 2) ω = -1 := by
+    rw [blaschkeN_half_eq]
+    exact mellinTransfer_mul_blaschke h1 h2
+  refine ⟨?_, ?_, ?_⟩
+  · intro i; fin_cases i <;>
+      simp only [chVec, phi0, phi1, phi2, phi3, vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5,
+        Fin.zero_eta, Fin.mk_one, Fin.isValue, Fin.reduceFinMk]
+    · ring
+    · ring
+    · linear_combination hmb
+    · linear_combination hmb
+    · linear_combination blaschkeN (3 / 2) ω * hmb
+    · linear_combination blaschkeN (3 / 2) ω * blaschkeN (5 / 2) ω * hmb
+  · simp only [chVec, phi1, phi2, phi3]
+    linear_combination (1 - (8 * blaschkeN (1 / 2) ω -
+      (4 / 5 : ℂ) * (blaschkeN (1 / 2) ω * blaschkeN (3 / 2) ω) -
+      (16 / 5 : ℂ) * (blaschkeN (1 / 2) ω * blaschkeN (3 / 2) ω * blaschkeN (5 / 2) ω))) * hmb
+  · intro i; fin_cases i <;>
+      simp only [chVec, phi0, phi1, phi2, phi3, vec4_0, vec4_1, vec4_2, vec4_3,
+        Fin.zero_eta, Fin.mk_one, Fin.isValue, Fin.reduceFinMk]
+    · linear_combination hmb
+    · linear_combination blaschkeN (1 / 2) ω * hmb
+    · linear_combination blaschkeN (1 / 2) ω * blaschkeN (3 / 2) ω * hmb
+    · linear_combination blaschkeN (1 / 2) ω * blaschkeN (3 / 2) ω * blaschkeN (5 / 2) ω * hmb
 
+/-- Exact causality of the local tensor channel `c_T = (1/2) l + s_z`: multiplying by
+    `mellinTransfer ω` cancels the pole at `ω = i/2` identically. -/
 theorem local_cT_causal {ω : ℂ}
     (h1 : (1 / 2 : ℂ) + I * ω ≠ 0) (h2 : ω + (1 / 2 : ℂ) * I ≠ 0) :
-    mellinTransfer ω • ((1 / 2 : ℂ) • channelCoeff .l ω + channelCoeff .sz ω) =
-      fun i => if i = 1 then -1 else if i = 3 then -(1 / 2) else 0 := by
-  ext i
-  have hm := mellinTransfer_mul_blaschke h1 h2
-  fin_cases i <;> simp [channelCoeff]
-  · linear_combination hm
-  · linear_combination (1 / 2 : ℂ) * hm
+    let m := mellinTransfer ω
+    (∀ i, m * ((1 / 2 : ℂ) * (chVec .l ω).ev i + (chVec .sz ω).ev i) =
+      vec6 0 (-1) (-1 / 2 : ℂ) 0 0 0 i) ∧
+    (m * ((1 / 2 : ℂ) * (chVec .l ω).perp + (chVec .sz ω).perp) = (-1 / 2 : ℂ)) := by
+  have hmb : mellinTransfer ω * blaschkeN (1 / 2) ω = -1 := by
+    rw [blaschkeN_half_eq]
+    exact mellinTransfer_mul_blaschke h1 h2
+  refine ⟨?_, ?_⟩
+  · intro i; fin_cases i <;>
+      simp only [chVec, phi0, phi1, vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5,
+        Fin.zero_eta, Fin.mk_one, Fin.isValue, Fin.reduceFinMk]
+    · ring
+    · linear_combination hmb
+    · linear_combination (1 / 2 : ℂ) * hmb
+    · ring
+    · ring
+    · ring
+  · simp only [chVec, phi1]
+    linear_combination (1 / 2 : ℂ) * hmb
 
-def channelFiberIP (a b : Channel) (ω : ℝ) (θ : ℝ) : ℂ :=
-  star (channelCoeff a (ω : ℂ)) ⬝ᵥ (Hmat θ).mulVec (channelCoeff b (ω : ℂ))
+/-! ### 6. Exact Two-Point Isometry and Mutual Orthogonality on `ℝ` (ALL 25 Pairs!) -/
 
-def channelNormSq : Channel → ℂ
-  | .l   => 100
-  | .jz  => 200
-  | .j1  => 200
-  | .sz  => 203 / 2
-  | .sz1 => 203 / 2
+/-- Change variable `z = -I * ω` (so `ω = I * z`) to express `B_α(ω)` and `conj(B_α(ω))`
+    as `I`-free rational functions of `z`. -/
+private lemma blaschkeN_real_via_z (α ω : ℝ) (hα : 0 < α) :
+    let z : ℂ := -I * (ω : ℂ)
+    blaschkeN α (ω : ℂ) = (z - (α : ℂ)) / (z + (α : ℂ)) ∧
+    starRingEnd ℂ (blaschkeN α (ω : ℂ)) = (z + (α : ℂ)) / (z - (α : ℂ)) ∧
+    z + (α : ℂ) ≠ 0 ∧ z - (α : ℂ) ≠ 0 := by
+  intro z
+  have hzp : z + (α : ℂ) ≠ 0 := by
+    intro h; have := congr_arg Complex.re h; simp [z] at this; linarith
+  have hzm : z - (α : ℂ) ≠ 0 := by
+    intro h; have := congr_arg Complex.re h; simp [z] at this; linarith
+  have hω : (ω : ℂ) = I * z := by
+    simp only [z]; linear_combination ((ω : ℂ)) * Complex.I_sq
+  have hb1 : blaschkeN α (ω : ℂ) = (z - (α : ℂ)) / (z + (α : ℂ)) := by
+    rw [hω]; exact blaschkeN_I_mul α z hzp
+  have hb2 : starRingEnd ℂ (blaschkeN α (ω : ℂ)) = (z + (α : ℂ)) / (z - (α : ℂ)) := by
+    rw [blaschkeN_conj_on_real, hω]
+    have hden : I * z - (α : ℂ) * I ≠ 0 := by
+      have : I * z - (α : ℂ) * I = I * (z - (α : ℂ)) := by ring
+      rw [this]; exact mul_ne_zero I_ne_zero hzm
+    rw [div_eq_div_iff hden hzm]
+    ring
+  exact ⟨hb1, hb2, hzp, hzm⟩
 
-private lemma integral_complex_trig_rho0 (k0 k2 k4 l4 : ℂ) :
-    ∫ θ in (-(Real.pi / 2))..(Real.pi / 2),
-      ((rho0 θ : ℝ) : ℂ) *
-        (k0 + k2 * ((Real.cos (2 * θ) : ℝ) : ℂ) + k4 * ((Real.cos (4 * θ) : ℝ) : ℂ) +
-          l4 * ((Real.sin (4 * θ) : ℝ) : ℂ)) =
-      k0 + (1 / 2 : ℂ) * k2 := by
-  have hi0 : ∫ θ in (-(Real.pi / 2))..(Real.pi / 2), ((rho0 θ : ℝ) : ℂ) = 1 := by
-    rw [intervalIntegral.integral_ofReal, integral_rho0]; norm_num
-  have hi2 : ∫ θ in (-(Real.pi / 2))..(Real.pi / 2),
-      ((rho0 θ * Real.cos (2 * θ) : ℝ) : ℂ) = (1 / 2 : ℂ) := by
-    rw [intervalIntegral.integral_ofReal]
-    have : (fun θ => rho0 θ * Real.cos (2 * θ)) = (fun θ => Real.cos (2 * θ) * rho0 θ) := by
-      ext θ; ring
-    rw [this, integral_cos2_rho0]; norm_num
-  have hi4 : ∫ θ in (-(Real.pi / 2))..(Real.pi / 2),
-      ((rho0 θ * Real.cos (4 * θ) : ℝ) : ℂ) = 0 := by
-    rw [intervalIntegral.integral_ofReal]
-    have : (fun θ => rho0 θ * Real.cos (4 * θ)) = (fun θ => Real.cos (4 * θ) * rho0 θ) := by
-      ext θ; ring
-    rw [this, integral_cos4_rho0]; norm_num
-  have hs4 : ∫ θ in (-(Real.pi / 2))..(Real.pi / 2),
-      ((rho0 θ * Real.sin (4 * θ) : ℝ) : ℂ) = 0 := by
-    rw [intervalIntegral.integral_ofReal]
-    have : (fun θ => rho0 θ * Real.sin (4 * θ)) = (fun θ => Real.sin (4 * θ) * rho0 θ) := by
-      ext θ; ring
-    rw [this, integral_sin4_rho0]; norm_num
-  have hrew : (fun θ : ℝ => ((rho0 θ : ℝ) : ℂ) *
-      (k0 + k2 * ((Real.cos (2 * θ) : ℝ) : ℂ) + k4 * ((Real.cos (4 * θ) : ℝ) : ℂ) +
-        l4 * ((Real.sin (4 * θ) : ℝ) : ℂ))) =
-      fun θ => k0 * ((rho0 θ : ℝ) : ℂ) +
-               k2 * ((rho0 θ * Real.cos (2 * θ) : ℝ) : ℂ) +
-               k4 * ((rho0 θ * Real.cos (4 * θ) : ℝ) : ℂ) +
-               l4 * ((rho0 θ * Real.sin (4 * θ) : ℝ) : ℂ) := by
-    ext θ; push_cast; ring
-  rw [hrew]
-  have hc0 : Continuous (fun θ : ℝ => k0 * ((rho0 θ : ℝ) : ℂ)) := by unfold rho0; fun_prop
-  have hc2 : Continuous (fun θ : ℝ => k2 * ((rho0 θ * Real.cos (2 * θ) : ℝ) : ℂ)) := by unfold rho0; fun_prop
-  have hc4 : Continuous (fun θ : ℝ => k4 * ((rho0 θ * Real.cos (4 * θ) : ℝ) : ℂ)) := by unfold rho0; fun_prop
-  have hs4c : Continuous (fun θ : ℝ => l4 * ((rho0 θ * Real.sin (4 * θ) : ℝ) : ℂ)) := by unfold rho0; fun_prop
-  rw [intervalIntegral.integral_add (((hc0.add hc2).add hc4).intervalIntegrable _ _) (hs4c.intervalIntegrable _ _),
-      intervalIntegral.integral_add ((hc0.add hc2).intervalIntegrable _ _) (hc4.intervalIntegrable _ _),
-      intervalIntegral.integral_add (hc0.intervalIntegrable _ _) (hc2.intervalIntegrable _ _),
-      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-      hi0, hi2, hi4, hs4]
-  ring
+private lemma totalIP_jz_jz (ω : ℝ) :
+    totalIP (chVec .jz (ω : ℂ)) (chVec .jz (ω : ℂ)) = 80000 := by
+  set b1 : ℂ := blaschkeN (1 / 2) (ω : ℂ)
+  set b2 : ℂ := blaschkeN (3 / 2) (ω : ℂ)
+  set b3 : ℂ := blaschkeN (5 / 2) (ω : ℂ)
+  set b1c : ℂ := starRingEnd ℂ b1
+  set b2c : ℂ := starRingEnd ℂ b2
+  set b3c : ℂ := starRingEnd ℂ b3
+  have hb1 : b1c * b1 = 1 := blaschkeN_conj_mul_self_on_real (by norm_num) ω
+  have hb2 : b2c * b2 = 1 := blaschkeN_conj_mul_self_on_real (by norm_num) ω
+  have hb3 : b3c * b3 = 1 := blaschkeN_conj_mul_self_on_real (by norm_num) ω
+  have h12 : (b1c * b2c) * (b1 * b2) = 1 := by
+    calc (b1c * b2c) * (b1 * b2) = (b1c * b1) * (b2c * b2) := by ring
+      _ = 1 := by rw [hb1, hb2, mul_one]
+  have h123 : (b1c * b2c * b3c) * (b1 * b2 * b3) = 1 := by
+    calc (b1c * b2c * b3c) * (b1 * b2 * b3) = (b1c * b1) * (b2c * b2) * (b3c * b3) := by ring
+      _ = 1 := by rw [hb1, hb2, hb3, mul_one, mul_one]
+  rw [totalIP_simplified]
+  simp only [chVec, phi0, phi1, phi2, phi3, dotProduct, Matrix.mulVec, Matrix.add_apply,
+    Pi.star_apply, star_def, Fin.sum_univ_six, Fin.sum_univ_four, Gp_e, Gm_e, Gp_o, Gm_o, Qmat,
+    vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, vec4_0, vec4_1, vec4_2, vec4_3,
+    map_neg, map_sub, map_mul, map_div₀, map_zero, map_one, map_ofNat]
+  set p1 := b1; set p2 := b1 * b2; set p3 := b1 * b2 * b3
+  set p1c := b1c; set p2c := b1c * b2c; set p3c := b1c * b2c * b3c
+  have hp1 : p1c * p1 = 1 := hb1
+  have hp2 : p2c * p2 = 1 := h12
+  have hp3 : p3c * p3 = 1 := h123
+  have haux_norm :
+      b1c * 1 * (19996 * (b1 * 1) + 8 * (b1 * p1) + -(4 / 5) * (b1 * p2) + -(16 / 5) * (b1 * p3)) +
+      b1c * p1c * (8 * (b1 * 1) + 7936 * (b1 * p1) + 32 / 5 * (b1 * p2) + 128 / 5 * (b1 * p3)) +
+      b1c * p2c * (-(4 / 5) * (b1 * 1) + 32 / 5 * (b1 * p1) + 199984 / 25 * (b1 * p2) + -(64 / 25) * (b1 * p3)) +
+      b1c * p3c * (-(16 / 5) * (b1 * 1) + 128 / 5 * (b1 * p1) + -(64 / 25) * (b1 * p2) + 199744 / 25 * (b1 * p3)) +
+      -(b1c * (8 * p1c - 4 / 5 * p2c - 16 / 5 * p3c)) * -(b1 * (8 * p1 - 4 / 5 * p2 - 16 / 5 * p3)) =
+      19996 + 8 * p1 - 4 / 5 * p2 - 16 / 5 * p3 +
+      8 * p1c + 8000 * (p1c * p1) + 8000 * (p2c * p2) + 8000 * (p3c * p3) -
+      4 / 5 * p2c - 16 / 5 * p3c := by
+    calc b1c * 1 * (19996 * (b1 * 1) + 8 * (b1 * p1) + -(4 / 5) * (b1 * p2) + -(16 / 5) * (b1 * p3)) +
+        b1c * p1c * (8 * (b1 * 1) + 7936 * (b1 * p1) + 32 / 5 * (b1 * p2) + 128 / 5 * (b1 * p3)) +
+        b1c * p2c * (-(4 / 5) * (b1 * 1) + 32 / 5 * (b1 * p1) + 199984 / 25 * (b1 * p2) + -(64 / 25) * (b1 * p3)) +
+        b1c * p3c * (-(16 / 5) * (b1 * 1) + 128 / 5 * (b1 * p1) + -(64 / 25) * (b1 * p2) + 199744 / 25 * (b1 * p3)) +
+        -(b1c * (8 * p1c - 4 / 5 * p2c - 16 / 5 * p3c)) * -(b1 * (8 * p1 - 4 / 5 * p2 - 16 / 5 * p3))
+        = (b1c * b1) * (19996 + 8 * p1 - 4 / 5 * p2 - 16 / 5 * p3 +
+            8 * p1c + 8000 * (p1c * p1) + 8000 * (p2c * p2) + 8000 * (p3c * p3) -
+            4 / 5 * p2c - 16 / 5 * p3c) := by ring
+      _ = 19996 + 8 * p1 - 4 / 5 * p2 - 16 / 5 * p3 +
+            8 * p1c + 8000 * (p1c * p1) + 8000 * (p2c * p2) + 8000 * (p3c * p3) -
+            4 / 5 * p2c - 16 / 5 * p3c := by rw [hb1, one_mul]
+  linear_combination haux_norm + 20000 * hp1 + 20000 * hp2 + 20000 * hp3
 
-private lemma eval_fiber_integral {a b : Channel} {ω : ℝ} {k0 k2 k4 l4 target : ℂ}
-    (hpt : ∀ θ : ℝ, channelFiberIP a b ω θ =
-      k0 + k2 * ((Real.cos (2 * θ) : ℝ) : ℂ) + k4 * ((Real.cos (4 * θ) : ℝ) : ℂ) +
-        l4 * ((Real.sin (4 * θ) : ℝ) : ℂ))
-    (ht : k0 + (1 / 2 : ℂ) * k2 = target) :
-    ∫ θ in (-(Real.pi / 2))..(Real.pi / 2), ((rho0 θ : ℝ) : ℂ) * channelFiberIP a b ω θ = target := by
-  have hfun : (fun θ : ℝ => ((rho0 θ : ℝ) : ℂ) * channelFiberIP a b ω θ) =
-      fun θ => ((rho0 θ : ℝ) : ℂ) *
-        (k0 + k2 * ((Real.cos (2 * θ) : ℝ) : ℂ) + k4 * ((Real.cos (4 * θ) : ℝ) : ℂ) +
-          l4 * ((Real.sin (4 * θ) : ℝ) : ℂ)) := by
-    ext θ; rw [hpt θ]
-  rw [hfun, integral_complex_trig_rho0, ht]
+private lemma zz_orth_rat (z : ℂ)
+    (hp1 : z + 1 / 2 ≠ 0) (hm1 : z - 1 / 2 ≠ 0) (hm2 : z - 3 / 2 ≠ 0) (hm3 : z - 5 / 2 ≠ 0) :
+    let r1 := (z - 1 / 2) / (z + 1 / 2)
+    let c1 := (z + 1 / 2) / (z - 1 / 2)
+    let c2 := (z + 3 / 2) / (z - 3 / 2)
+    let c3 := (z + 5 / 2) / (z - 5 / 2)
+    (2 : ℂ) - 4 * c1 + (2 / 5 : ℂ) * (c1 * c2) + (12 / 5 : ℂ) * (c1 * c2) * r1 +
+      (8 / 5 : ℂ) * (c1 * c2 * c3) - (12 / 5 : ℂ) * (c1 * c2 * c3) * r1 = 0 := by
+  intro r1 c1 c2 c3
+  have hcr : c1 * r1 = 1 := by
+    dsimp only [c1, r1]; rw [div_mul_div_cancel₀ hm1, div_self hp1]
+  have hc1 : c1 * (z - 1 / 2) = z + 1 / 2 := div_mul_cancel₀ _ hm1
+  have hc2 : c2 * (z - 3 / 2) = z + 3 / 2 := div_mul_cancel₀ _ hm2
+  have hc3 : c3 * (z - 5 / 2) = z + 5 / 2 := div_mul_cancel₀ _ hm3
+  have hden : (z - 1 / 2) * (z - 3 / 2) * (z - 5 / 2) ≠ 0 :=
+    mul_ne_zero (mul_ne_zero hm1 hm2) hm3
+  apply mul_right_cancel₀ hden
+  rw [zero_mul]
+  have hstep :
+      ((2 : ℂ) - 4 * c1 + (2 / 5 : ℂ) * (c1 * c2) + (12 / 5 : ℂ) * (c1 * c2) * r1 +
+        (8 / 5 : ℂ) * (c1 * c2 * c3) - (12 / 5 : ℂ) * (c1 * c2 * c3) * r1) *
+        ((z - 1 / 2) * (z - 3 / 2) * (z - 5 / 2)) =
+      2 * (z - 1 / 2) * (z - 3 / 2) * (z - 5 / 2) -
+        4 * (c1 * (z - 1 / 2)) * (z - 3 / 2) * (z - 5 / 2) +
+        (2 / 5 : ℂ) * (c1 * (z - 1 / 2)) * (c2 * (z - 3 / 2)) * (z - 5 / 2) +
+        (12 / 5 : ℂ) * (c1 * r1) * (z - 1 / 2) * (c2 * (z - 3 / 2)) * (z - 5 / 2) +
+        (8 / 5 : ℂ) * (c1 * (z - 1 / 2)) * (c2 * (z - 3 / 2)) * (c3 * (z - 5 / 2)) -
+        (12 / 5 : ℂ) * (c1 * r1) * (z - 1 / 2) * (c2 * (z - 3 / 2)) * (c3 * (z - 5 / 2)) := by
+    ring
+  rw [hstep, hcr, hc1, hc2, hc3]; ring
 
-/-- **Exact two-point isometry and orthogonality on `ℝ` (`ker κ = 0`)**:
+private lemma k11_orth_rat (z : ℂ)
+    (hp1 : z + 1 / 2 ≠ 0) (hm1 : z - 1 / 2 ≠ 0) (hm2 : z - 3 / 2 ≠ 0) (hm3 : z - 5 / 2 ≠ 0) :
+    let r1 := (z - 1 / 2) / (z + 1 / 2)
+    let c1 := (z + 1 / 2) / (z - 1 / 2)
+    let c2 := (z + 3 / 2) / (z - 3 / 2)
+    let c3 := (z + 5 / 2) / (z - 5 / 2)
+    (-16 / 3 : ℂ) + (22 / 3 : ℂ) * c1 + (5 / 3 : ℂ) * c1 * r1 +
+      (8 / 3 : ℂ) * (c1 * c2) - (20 / 3 : ℂ) * (c1 * c2) * r1 -
+      (2 / 3 : ℂ) * (c1 * c2 * c3) + (c1 * c2 * c3) * r1 = 0 := by
+  intro r1 c1 c2 c3
+  have hcr : c1 * r1 = 1 := by
+    dsimp only [c1, r1]; rw [div_mul_div_cancel₀ hm1, div_self hp1]
+  have hc1 : c1 * (z - 1 / 2) = z + 1 / 2 := div_mul_cancel₀ _ hm1
+  have hc2 : c2 * (z - 3 / 2) = z + 3 / 2 := div_mul_cancel₀ _ hm2
+  have hc3 : c3 * (z - 5 / 2) = z + 5 / 2 := div_mul_cancel₀ _ hm3
+  have hden : (z - 1 / 2) * (z - 3 / 2) * (z - 5 / 2) ≠ 0 :=
+    mul_ne_zero (mul_ne_zero hm1 hm2) hm3
+  apply mul_right_cancel₀ hden
+  rw [zero_mul]
+  have hstep :
+      ((-16 / 3 : ℂ) + (22 / 3 : ℂ) * c1 + (5 / 3 : ℂ) * c1 * r1 +
+        (8 / 3 : ℂ) * (c1 * c2) - (20 / 3 : ℂ) * (c1 * c2) * r1 -
+        (2 / 3 : ℂ) * (c1 * c2 * c3) + (c1 * c2 * c3) * r1) *
+        ((z - 1 / 2) * (z - 3 / 2) * (z - 5 / 2)) =
+      (-16 / 3 : ℂ) * (z - 1 / 2) * (z - 3 / 2) * (z - 5 / 2) +
+        (22 / 3 : ℂ) * (c1 * (z - 1 / 2)) * (z - 3 / 2) * (z - 5 / 2) +
+        (5 / 3 : ℂ) * (c1 * r1) * (z - 1 / 2) * (z - 3 / 2) * (z - 5 / 2) +
+        (8 / 3 : ℂ) * (c1 * (z - 1 / 2)) * (c2 * (z - 3 / 2)) * (z - 5 / 2) -
+        (20 / 3 : ℂ) * (c1 * r1) * (z - 1 / 2) * (c2 * (z - 3 / 2)) * (z - 5 / 2) -
+        (2 / 3 : ℂ) * (c1 * (z - 1 / 2)) * (c2 * (z - 3 / 2)) * (c3 * (z - 5 / 2)) +
+        (c1 * r1) * (z - 1 / 2) * (c2 * (z - 3 / 2)) * (c3 * (z - 5 / 2)) := by
+    ring
+  rw [hstep, hcr, hc1, hc2, hc3]; ring
+
+private lemma hzz_orth_on_R (ω : ℝ) :
+    let b1 := blaschkeN (1 / 2) (ω : ℂ)
+    let b2 := blaschkeN (3 / 2) (ω : ℂ)
+    let b3 := blaschkeN (5 / 2) (ω : ℂ)
+    let b1c := starRingEnd ℂ b1
+    let b2c := starRingEnd ℂ b2
+    let b3c := starRingEnd ℂ b3
+    (2 : ℂ) - 4 * b1c + (2 / 5 : ℂ) * (b1c * b2c) + (12 / 5 : ℂ) * (b1c * b2c) * b1 +
+      (8 / 5 : ℂ) * (b1c * b2c * b3c) - (12 / 5 : ℂ) * (b1c * b2c * b3c) * b1 = 0 := by
+  obtain ⟨hz1, hz1c, hzp1, hzm1⟩ := blaschkeN_real_via_z (1 / 2) ω (by norm_num)
+  obtain ⟨_, hz2c, _, hzm2⟩ := blaschkeN_real_via_z (3 / 2) ω (by norm_num)
+  obtain ⟨_, hz3c, _, hzm3⟩ := blaschkeN_real_via_z (5 / 2) ω (by norm_num)
+  dsimp only
+  rw [hz1c, hz2c, hz3c, hz1]
+  push_cast at hzp1 hzm1 hzm2 hzm3 ⊢
+  exact zz_orth_rat (-I * (ω : ℂ)) hzp1 hzm1 hzm2 hzm3
+
+private lemma hk11_orth_on_R (ω : ℝ) :
+    let b1 := blaschkeN (1 / 2) (ω : ℂ)
+    let b2 := blaschkeN (3 / 2) (ω : ℂ)
+    let b3 := blaschkeN (5 / 2) (ω : ℂ)
+    let b1c := starRingEnd ℂ b1
+    let b2c := starRingEnd ℂ b2
+    let b3c := starRingEnd ℂ b3
+    (-16 / 3 : ℂ) + (22 / 3 : ℂ) * b1c + (5 / 3 : ℂ) * b1c * b1 +
+      (8 / 3 : ℂ) * (b1c * b2c) - (20 / 3 : ℂ) * (b1c * b2c) * b1 -
+      (2 / 3 : ℂ) * (b1c * b2c * b3c) + (b1c * b2c * b3c) * b1 = 0 := by
+  obtain ⟨hz1, hz1c, hzp1, hzm1⟩ := blaschkeN_real_via_z (1 / 2) ω (by norm_num)
+  obtain ⟨_, hz2c, _, hzm2⟩ := blaschkeN_real_via_z (3 / 2) ω (by norm_num)
+  obtain ⟨_, hz3c, _, hzm3⟩ := blaschkeN_real_via_z (5 / 2) ω (by norm_num)
+  dsimp only
+  rw [hz1c, hz2c, hz3c, hz1]
+  push_cast at hzp1 hzm1 hzm2 hzm3 ⊢
+  exact k11_orth_rat (-I * (ω : ℂ)) hzp1 hzm1 hzm2 hzm3
+
+private lemma totalIP_row_l (b : Channel) (ω : ℝ) :
+    totalIP (chVec .l (ω : ℂ)) (chVec b (ω : ℂ)) =
+      if Channel.l = b then channelNormSq .l else 0 := by
+  set b1 : ℂ := blaschkeN (1 / 2) (ω : ℂ)
+  set b2 : ℂ := blaschkeN (3 / 2) (ω : ℂ)
+  set b3 : ℂ := blaschkeN (5 / 2) (ω : ℂ)
+  have hb1 : starRingEnd ℂ b1 * b1 = 1 := blaschkeN_conj_mul_self_on_real (by norm_num) ω
+  cases b <;> simp only [channelNormSq, reduceCtorEq, ↓reduceIte]
+  · rw [totalIP_simplified]
+    simp only [chVec, phi0, phi1, dotProduct, Matrix.mulVec, Matrix.add_apply, Pi.star_apply,
+      star_def, Fin.sum_univ_six, Fin.sum_univ_four, Gp_e, Gm_e, Gp_o, Gm_o, Qmat,
+      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, vec4_0, vec4_1, vec4_2, vec4_3,
+      map_neg, map_mul, map_zero, map_one, map_ofNat]
+    linear_combination 12001 * hb1
+  · rw [totalIP_simplified]
+    simp only [chVec, phi0, phi1, phi2, phi3, dotProduct, Matrix.mulVec, Matrix.add_apply,
+      Pi.star_apply, star_def, Fin.sum_univ_six, Fin.sum_univ_four, Gp_e, Gm_e, Gp_o, Gm_o, Qmat,
+      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, vec4_0, vec4_1, vec4_2, vec4_3,
+      map_neg, map_mul, map_zero, map_one, map_ofNat]
+    linear_combination (4 - 8 * b1 + (4 / 5 : ℂ) * (b1 * b2) + (16 / 5 : ℂ) * (b1 * b2 * b3)) * hb1
+  · rw [totalIP_simplified]
+    simp only [chVec, dotProduct, Matrix.mulVec, Matrix.add_apply, Pi.star_apply, star_def,
+      Fin.sum_univ_six, Fin.sum_univ_four, vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5,
+      vec4_0, vec4_1, vec4_2, vec4_3, map_zero]; ring
+  · rw [totalIP_simplified]
+    simp only [chVec, phi0, phi1, dotProduct, Matrix.mulVec, Matrix.add_apply, Pi.star_apply,
+      star_def, Fin.sum_univ_six, Fin.sum_univ_four, Gp_e, Gm_e, Gp_o, Gm_o, Qmat,
+      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, vec4_0, vec4_1, vec4_2, vec4_3,
+      map_neg, map_mul, map_zero, map_one, map_ofNat]
+    linear_combination 2 * hb1
+  · rw [totalIP_simplified]
+    simp only [chVec, dotProduct, Matrix.mulVec, Matrix.add_apply, Pi.star_apply, star_def,
+      Fin.sum_univ_six, Fin.sum_univ_four, vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5,
+      vec4_0, vec4_1, vec4_2, vec4_3, map_zero]; ring
+
+private lemma totalIP_row_jz (b : Channel) (ω : ℝ) :
+    totalIP (chVec .jz (ω : ℂ)) (chVec b (ω : ℂ)) =
+      if Channel.jz = b then channelNormSq .jz else 0 := by
+  set b1 : ℂ := blaschkeN (1 / 2) (ω : ℂ)
+  set b2 : ℂ := blaschkeN (3 / 2) (ω : ℂ)
+  set b3 : ℂ := blaschkeN (5 / 2) (ω : ℂ)
+  set b1c : ℂ := starRingEnd ℂ b1
+  set b2c : ℂ := starRingEnd ℂ b2
+  set b3c : ℂ := starRingEnd ℂ b3
+  have hb1 : b1c * b1 = 1 := blaschkeN_conj_mul_self_on_real (by norm_num) ω
+  have hzz_orth := hzz_orth_on_R ω
+  cases b <;> simp only [channelNormSq, reduceCtorEq, ↓reduceIte]
+  · rw [totalIP_simplified]
+    simp only [chVec, phi0, phi1, phi2, phi3, dotProduct, Matrix.mulVec, Matrix.add_apply,
+      Pi.star_apply, star_def, Fin.sum_univ_six, Fin.sum_univ_four, Gp_e, Gm_e, Gp_o, Gm_o, Qmat,
+      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, vec4_0, vec4_1, vec4_2, vec4_3,
+      map_neg, map_sub, map_mul, map_div₀, map_zero, map_one, map_ofNat]
+    linear_combination (4 - 8 * b1c + (4 / 5 : ℂ) * (b1c * b2c) + (16 / 5 : ℂ) * (b1c * b2c * b3c)) * hb1
+  · exact totalIP_jz_jz ω
+  · rw [totalIP_simplified]
+    simp only [chVec, dotProduct, Matrix.mulVec, Matrix.add_apply, Pi.star_apply, star_def,
+      Fin.sum_univ_six, Fin.sum_univ_four, vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5,
+      vec4_0, vec4_1, vec4_2, vec4_3, map_zero]; ring
+  · rw [totalIP_simplified]
+    simp only [chVec, phi0, phi1, phi2, phi3, dotProduct, Matrix.mulVec, Matrix.add_apply,
+      Pi.star_apply, star_def, Fin.sum_univ_six, Fin.sum_univ_four, Gp_e, Gm_e, Gp_o, Gm_o, Qmat,
+      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, vec4_0, vec4_1, vec4_2, vec4_3,
+      map_neg, map_sub, map_mul, map_div₀, map_zero, map_one, map_ofNat]
+    linear_combination hzz_orth
+  · rw [totalIP_simplified]
+    simp only [chVec, dotProduct, Matrix.mulVec, Matrix.add_apply, Pi.star_apply, star_def,
+      Fin.sum_univ_six, Fin.sum_univ_four, vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5,
+      vec4_0, vec4_1, vec4_2, vec4_3, map_zero]; ring
+
+private lemma totalIP_row_j1 (b : Channel) (ω : ℝ) :
+    totalIP (chVec .j1 (ω : ℂ)) (chVec b (ω : ℂ)) =
+      if Channel.j1 = b then channelNormSq .j1 else 0 := by
+  set b1 : ℂ := blaschkeN (1 / 2) (ω : ℂ)
+  set b2 : ℂ := blaschkeN (3 / 2) (ω : ℂ)
+  set b3 : ℂ := blaschkeN (5 / 2) (ω : ℂ)
+  set b1c : ℂ := starRingEnd ℂ b1
+  set b2c : ℂ := starRingEnd ℂ b2
+  set b3c : ℂ := starRingEnd ℂ b3
+  have hb1 : b1c * b1 = 1 := blaschkeN_conj_mul_self_on_real (by norm_num) ω
+  have hb2 : b2c * b2 = 1 := blaschkeN_conj_mul_self_on_real (by norm_num) ω
+  have hb3 : b3c * b3 = 1 := blaschkeN_conj_mul_self_on_real (by norm_num) ω
+  have h12 : (b1c * b2c) * (b1 * b2) = 1 := by
+    calc (b1c * b2c) * (b1 * b2) = (b1c * b1) * (b2c * b2) := by ring
+      _ = 1 := by rw [hb1, hb2, mul_one]
+  have h123 : (b1c * b2c * b3c) * (b1 * b2 * b3) = 1 := by
+    calc (b1c * b2c * b3c) * (b1 * b2 * b3) = (b1c * b1) * (b2c * b2) * (b3c * b3) := by ring
+      _ = 1 := by rw [hb1, hb2, hb3, mul_one, mul_one]
+  have hk11_orth := hk11_orth_on_R ω
+  cases b <;> simp only [channelNormSq, reduceCtorEq, ↓reduceIte]
+  · rw [totalIP_simplified]
+    simp only [chVec, dotProduct, Matrix.mulVec, Matrix.add_apply, Pi.star_apply, star_def,
+      Fin.sum_univ_six, Fin.sum_univ_four, vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5,
+      vec4_0, vec4_1, vec4_2, vec4_3, map_zero]; ring
+  · rw [totalIP_simplified]
+    simp only [chVec, dotProduct, Matrix.mulVec, Matrix.add_apply, Pi.star_apply, star_def,
+      Fin.sum_univ_six, Fin.sum_univ_four, vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5,
+      vec4_0, vec4_1, vec4_2, vec4_3, map_zero]; ring
+  · rw [totalIP_simplified]
+    simp only [chVec, phi0, phi1, phi2, phi3, dotProduct, Matrix.mulVec, Matrix.add_apply,
+      Pi.star_apply, star_def, Fin.sum_univ_six, Fin.sum_univ_four, Gp_o, Gm_o,
+      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, vec4_0, vec4_1, vec4_2, vec4_3,
+      map_mul, map_zero, map_one]
+    linear_combination 20000 * hb1 + 20000 * h12 + 20000 * h123
+  · rw [totalIP_simplified]
+    simp only [chVec, dotProduct, Matrix.mulVec, Matrix.add_apply, Pi.star_apply, star_def,
+      Fin.sum_univ_six, Fin.sum_univ_four, vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5,
+      vec4_0, vec4_1, vec4_2, vec4_3, map_zero]; ring
+  · rw [totalIP_simplified]
+    simp only [chVec, phi0, phi1, phi2, phi3, dotProduct, Matrix.mulVec, Matrix.add_apply,
+      Pi.star_apply, star_def, Fin.sum_univ_six, Fin.sum_univ_four, Gp_o, Gm_o,
+      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, vec4_0, vec4_1, vec4_2, vec4_3,
+      map_mul, map_zero, map_one]
+    linear_combination hk11_orth
+
+private lemma totalIP_row_sz (b : Channel) (ω : ℝ) :
+    totalIP (chVec .sz (ω : ℂ)) (chVec b (ω : ℂ)) =
+      if Channel.sz = b then channelNormSq .sz else 0 := by
+  set b1 : ℂ := blaschkeN (1 / 2) (ω : ℂ)
+  set b2 : ℂ := blaschkeN (3 / 2) (ω : ℂ)
+  set b3 : ℂ := blaschkeN (5 / 2) (ω : ℂ)
+  set b1c : ℂ := starRingEnd ℂ b1
+  have hb1 : b1c * b1 = 1 := blaschkeN_conj_mul_self_on_real (by norm_num) ω
+  have hzz_orth' : (2 : ℂ) - 4 * b1 + (2 / 5 : ℂ) * (b1 * b2) + (12 / 5 : ℂ) * b1c * (b1 * b2) +
+      (8 / 5 : ℂ) * (b1 * b2 * b3) - (12 / 5 : ℂ) * b1c * (b1 * b2 * b3) = 0 := by
+    have hc := congr_arg (starRingEnd ℂ) (hzz_orth_on_R ω)
+    simp only [map_sub, map_add, map_mul, map_div₀, map_ofNat, map_zero,
+      b1, b2, b3, b1c, Complex.conj_conj] at hc ⊢
+    linear_combination hc
+  cases b <;> simp only [channelNormSq, reduceCtorEq, ↓reduceIte]
+  · rw [totalIP_simplified]
+    simp only [chVec, phi0, phi1, dotProduct, Matrix.mulVec, Matrix.add_apply, Pi.star_apply,
+      star_def, Fin.sum_univ_six, Fin.sum_univ_four, Gp_e, Gm_e, Gp_o, Gm_o, Qmat,
+      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, vec4_0, vec4_1, vec4_2, vec4_3,
+      map_zero, map_one]
+    linear_combination 2 * hb1
+  · rw [totalIP_simplified]
+    simp only [chVec, phi0, phi1, phi2, phi3, dotProduct, Matrix.mulVec, Matrix.add_apply,
+      Pi.star_apply, star_def, Fin.sum_univ_six, Fin.sum_univ_four, Gp_e, Gm_e, Gp_o, Gm_o, Qmat,
+      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, vec4_0, vec4_1, vec4_2, vec4_3,
+      map_zero, map_one]
+    linear_combination hzz_orth'
+  · rw [totalIP_simplified]
+    simp only [chVec, dotProduct, Matrix.mulVec, Matrix.add_apply, Pi.star_apply, star_def,
+      Fin.sum_univ_six, Fin.sum_univ_four, vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5,
+      vec4_0, vec4_1, vec4_2, vec4_3, map_zero]; ring
+  · rw [totalIP_simplified]
+    simp only [chVec, phi0, phi1, dotProduct, Matrix.mulVec, Matrix.add_apply, Pi.star_apply,
+      star_def, Fin.sum_univ_six, Fin.sum_univ_four, Gp_e, Gm_e, Gp_o, Gm_o, Qmat,
+      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, vec4_0, vec4_1, vec4_2, vec4_3,
+      map_zero, map_one]
+    linear_combination 19999 * hb1
+  · rw [totalIP_simplified]
+    simp only [chVec, dotProduct, Matrix.mulVec, Matrix.add_apply, Pi.star_apply, star_def,
+      Fin.sum_univ_six, Fin.sum_univ_four, vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5,
+      vec4_0, vec4_1, vec4_2, vec4_3, map_zero]; ring
+
+private lemma totalIP_row_sz1 (b : Channel) (ω : ℝ) :
+    totalIP (chVec .sz1 (ω : ℂ)) (chVec b (ω : ℂ)) =
+      if Channel.sz1 = b then channelNormSq .sz1 else 0 := by
+  set b1 : ℂ := blaschkeN (1 / 2) (ω : ℂ)
+  set b2 : ℂ := blaschkeN (3 / 2) (ω : ℂ)
+  set b3 : ℂ := blaschkeN (5 / 2) (ω : ℂ)
+  set b1c : ℂ := starRingEnd ℂ b1
+  have hb1 : b1c * b1 = 1 := blaschkeN_conj_mul_self_on_real (by norm_num) ω
+  have hk11_orth' : (-16 / 3 : ℂ) + (22 / 3 : ℂ) * b1 + (5 / 3 : ℂ) * b1c * b1 +
+      (8 / 3 : ℂ) * (b1 * b2) - (20 / 3 : ℂ) * b1c * (b1 * b2) -
+      (2 / 3 : ℂ) * (b1 * b2 * b3) + b1c * (b1 * b2 * b3) = 0 := by
+    have hc := congr_arg (starRingEnd ℂ) (hk11_orth_on_R ω)
+    simp only [map_sub, map_add, map_mul, map_div₀, map_neg, map_ofNat, map_zero,
+      b1, b2, b3, b1c, Complex.conj_conj] at hc ⊢
+    linear_combination hc
+  cases b <;> simp only [channelNormSq, reduceCtorEq, ↓reduceIte]
+  · rw [totalIP_simplified]
+    simp only [chVec, dotProduct, Matrix.mulVec, Matrix.add_apply, Pi.star_apply, star_def,
+      Fin.sum_univ_six, Fin.sum_univ_four, vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5,
+      vec4_0, vec4_1, vec4_2, vec4_3, map_zero]; ring
+  · rw [totalIP_simplified]
+    simp only [chVec, dotProduct, Matrix.mulVec, Matrix.add_apply, Pi.star_apply, star_def,
+      Fin.sum_univ_six, Fin.sum_univ_four, vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5,
+      vec4_0, vec4_1, vec4_2, vec4_3, map_zero]; ring
+  · rw [totalIP_simplified]
+    simp only [chVec, phi0, phi1, phi2, phi3, dotProduct, Matrix.mulVec, Matrix.add_apply,
+      Pi.star_apply, star_def, Fin.sum_univ_six, Fin.sum_univ_four, Gp_o, Gm_o,
+      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, vec4_0, vec4_1, vec4_2, vec4_3,
+      map_zero, map_one]
+    linear_combination hk11_orth'
+  · rw [totalIP_simplified]
+    simp only [chVec, dotProduct, Matrix.mulVec, Matrix.add_apply, Pi.star_apply, star_def,
+      Fin.sum_univ_six, Fin.sum_univ_four, vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5,
+      vec4_0, vec4_1, vec4_2, vec4_3, map_zero]; ring
+  · rw [totalIP_simplified]
+    simp only [chVec, phi0, phi1, dotProduct, Matrix.mulVec, Matrix.add_apply, Pi.star_apply,
+      star_def, Fin.sum_univ_six, Fin.sum_univ_four, Gp_o, Gm_o,
+      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, vec4_0, vec4_1, vec4_2, vec4_3,
+      map_zero, map_one]
+    linear_combination 10000 * hb1
+
+/-- **Exact two-point isometry and mutual orthogonality on `ℝ` (`ker κ = 0`)**:
     For EVERY real frequency `ω ∈ ℝ` and ALL 25 pairs `(a, b) ∈ Channel × Channel`,
-    `∫_{-π/2}^{π/2} ρ₀(θ) ⟨M_a(ω; θ), M_b(ω; θ)⟩ dθ = c_a δ_{ab}` (constant in `ω`)! -/
+    `⟨M_a(ω), M_b(ω)⟩_K = c_a δ_{ab}` identically! -/
 theorem exact_isometry_and_orthogonality_on_R (a b : Channel) (ω : ℝ) :
-    ∫ θ in (-(Real.pi / 2))..(Real.pi / 2),
-      ((rho0 θ : ℝ) : ℂ) * channelFiberIP a b ω θ =
+    totalIP (chVec a (ω : ℂ)) (chVec b (ω : ℂ)) =
       if a = b then channelNormSq a else 0 := by
-  set B : ℂ := blaschke (ω : ℂ)
-  set Bc : ℂ := starRingEnd ℂ B
-  have hB : Bc * B = 1 := by
-    have hn := blaschke_norm_on_real ω
-    have hns : Complex.normSq B = 1 := by
-      rw [← Complex.sq_norm, hn]; norm_num
-    rw [mul_comm, Complex.mul_conj, hns]; simp
-  cases a <;> cases b <;> simp only [channelNormSq, reduceCtorEq, ↓reduceIte]
-  · -- (l, l) = 100
-    refine eval_fiber_integral (k0 := 100) (k2 := 0) (k4 := 0) (l4 := 0) (fun θ => ?_) (by ring)
-    simp only [channelFiberIP, channelCoeff, Hmat, HmatOf, dotProduct, Matrix.mulVec, Fin.sum_univ_six,
-      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Pi.star_apply, star_def, map_neg, map_zero, map_ofNat]
-    linear_combination 96 * hB
-  · -- (l, jz) = 0
-    refine eval_fiber_integral (k0 := 4 * B) (k2 := -8 * B) (k4 := -6 * B) (l4 := 0) (fun θ => ?_) (by ring)
-    simp only [channelFiberIP, channelCoeff, Hmat, HmatOf, dotProduct, Matrix.mulVec, Fin.sum_univ_six,
-      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Pi.star_apply, star_def, map_neg, map_zero, map_ofNat]
-    linear_combination 4 * hB
-  · -- (l, j1) = 0
-    refine eval_fiber_integral (k0 := 0) (k2 := 0) (k4 := 0) (l4 := -6 * I) (fun θ => ?_) (by ring)
-    simp only [channelFiberIP, channelCoeff, Hmat, HmatOf, dotProduct, Matrix.mulVec, Fin.sum_univ_six,
-      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Pi.star_apply, star_def, map_neg, map_zero, map_ofNat]; ring
-  · -- (l, sz) = 0
-    refine eval_fiber_integral (k0 := 0) (k2 := 0) (k4 := -6 * B) (l4 := 0) (fun θ => ?_) (by ring)
-    simp only [channelFiberIP, channelCoeff, Hmat, HmatOf, dotProduct, Matrix.mulVec, Fin.sum_univ_six,
-      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Pi.star_apply, star_def, map_neg, map_zero, map_ofNat]
-    linear_combination 2 * hB
-  · -- (l, sz1) = 0
-    refine eval_fiber_integral (k0 := 0) (k2 := 0) (k4 := 0) (l4 := -6 * I) (fun θ => ?_) (by ring)
-    simp only [channelFiberIP, channelCoeff, Hmat, HmatOf, dotProduct, Matrix.mulVec, Fin.sum_univ_six,
-      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Pi.star_apply, star_def, map_neg, map_zero, map_ofNat]; ring
-  · -- (jz, l) = 0
-    refine eval_fiber_integral (k0 := 4 * Bc) (k2 := -8 * Bc) (k4 := -6 * Bc) (l4 := 0) (fun θ => ?_) (by ring)
-    simp only [channelFiberIP, channelCoeff, Hmat, HmatOf, dotProduct, Matrix.mulVec, Fin.sum_univ_six,
-      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Pi.star_apply, star_def, map_zero, map_ofNat]
-    linear_combination 4 * hB
-  · -- (jz, jz) = 200
-    refine eval_fiber_integral (k0 := 200 - 4 * (B + Bc)) (k2 := 8 * (B + Bc)) (k4 := 6 * (B + Bc)) (l4 := 0) (fun θ => ?_) (by ring)
-    simp only [channelFiberIP, channelCoeff, Hmat, HmatOf, dotProduct, Matrix.mulVec, Fin.sum_univ_six,
-      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Pi.star_apply, star_def, map_zero, map_ofNat]
-    linear_combination 196 * hB
-  · -- (jz, j1) = 0
-    refine eval_fiber_integral (k0 := 0) (k2 := 0) (k4 := 0) (l4 := 6 * I) (fun θ => ?_) (by ring)
-    simp only [channelFiberIP, channelCoeff, Hmat, HmatOf, dotProduct, Matrix.mulVec, Fin.sum_univ_six,
-      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Pi.star_apply, star_def, map_zero, map_ofNat]; ring
-  · -- (jz, sz) = 0
-    refine eval_fiber_integral (k0 := 1 - 2 * Bc) (k2 := -2 + 4 * Bc) (k4 := 6 * B + 3 * Bc - 9) (l4 := 0) (fun θ => ?_) (by ring)
-    simp only [channelFiberIP, channelCoeff, Hmat, HmatOf, dotProduct, Matrix.mulVec, Fin.sum_univ_six,
-      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Pi.star_apply, star_def, map_zero, map_ofNat]
-    linear_combination (-1 - 2 * ((Real.cos (2 * θ) : ℝ) : ℂ) - 9 * ((Real.cos (4 * θ) : ℝ) : ℂ)) * hB
-  · -- (jz, sz1) = 0
-    refine eval_fiber_integral (k0 := 0) (k2 := 0) (k4 := 0) (l4 := 6 * I * (1 - Bc)) (fun θ => ?_) (by ring)
-    simp only [channelFiberIP, channelCoeff, Hmat, HmatOf, dotProduct, Matrix.mulVec, Fin.sum_univ_six,
-      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Pi.star_apply, star_def, map_zero, map_ofNat]; ring
-  · -- (j1, l) = 0
-    refine eval_fiber_integral (k0 := 0) (k2 := 0) (k4 := 0) (l4 := 6 * I) (fun θ => ?_) (by ring)
-    simp only [channelFiberIP, channelCoeff, Hmat, HmatOf, dotProduct, Matrix.mulVec, Fin.sum_univ_six,
-      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Pi.star_apply, star_def, map_zero, map_one]; ring
-  · -- (j1, jz) = 0
-    refine eval_fiber_integral (k0 := 0) (k2 := 0) (k4 := 0) (l4 := -6 * I) (fun θ => ?_) (by ring)
-    simp only [channelFiberIP, channelCoeff, Hmat, HmatOf, dotProduct, Matrix.mulVec, Fin.sum_univ_six,
-      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Pi.star_apply, star_def, map_zero, map_one]; ring
-  · -- (j1, j1) = 200
-    refine eval_fiber_integral (k0 := 200) (k2 := 0) (k4 := 0) (l4 := 0) (fun θ => ?_) (by ring)
-    simp only [channelFiberIP, channelCoeff, Hmat, HmatOf, dotProduct, Matrix.mulVec, Fin.sum_univ_six,
-      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Pi.star_apply, star_def, map_zero, map_one]; ring
-  · -- (j1, sz) = 0
-    refine eval_fiber_integral (k0 := 0) (k2 := 0) (k4 := 0) (l4 := 3 * I * (B - 1)) (fun θ => ?_) (by ring)
-    simp only [channelFiberIP, channelCoeff, Hmat, HmatOf, dotProduct, Matrix.mulVec, Fin.sum_univ_six,
-      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Pi.star_apply, star_def, map_zero, map_one]; ring
-  · -- (j1, sz1) = 0
-    refine eval_fiber_integral (k0 := -1) (k2 := 2) (k4 := 0) (l4 := 0) (fun θ => ?_) (by ring)
-    simp only [channelFiberIP, channelCoeff, Hmat, HmatOf, dotProduct, Matrix.mulVec, Fin.sum_univ_six,
-      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Pi.star_apply, star_def, map_zero, map_one]; ring
-  · -- (sz, l) = 0
-    refine eval_fiber_integral (k0 := 0) (k2 := 0) (k4 := -6 * Bc) (l4 := 0) (fun θ => ?_) (by ring)
-    simp only [channelFiberIP, channelCoeff, Hmat, HmatOf, dotProduct, Matrix.mulVec, Fin.sum_univ_six,
-      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Pi.star_apply, star_def, map_zero, map_one]
-    linear_combination 2 * hB
-  · -- (sz, jz) = 0
-    refine eval_fiber_integral (k0 := 1 - 2 * B) (k2 := -2 + 4 * B) (k4 := 6 * Bc + 3 * B - 9) (l4 := 0) (fun θ => ?_) (by ring)
-    simp only [channelFiberIP, channelCoeff, Hmat, HmatOf, dotProduct, Matrix.mulVec, Fin.sum_univ_six,
-      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Pi.star_apply, star_def, map_zero, map_one]
-    linear_combination (-1 - 2 * ((Real.cos (2 * θ) : ℝ) : ℂ) - 9 * ((Real.cos (4 * θ) : ℝ) : ℂ)) * hB
-  · -- (sz, j1) = 0
-    refine eval_fiber_integral (k0 := 0) (k2 := 0) (k4 := 0) (l4 := 3 * I * (1 - Bc)) (fun θ => ?_) (by ring)
-    simp only [channelFiberIP, channelCoeff, Hmat, HmatOf, dotProduct, Matrix.mulVec, Fin.sum_univ_six,
-      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Pi.star_apply, star_def, map_zero, map_one]; ring
-  · -- (sz, sz) = 203/2
-    refine eval_fiber_integral (k0 := 201 / 2) (k2 := 2) (k4 := 3 * (B + Bc) - 6) (l4 := 0) (fun θ => ?_) (by ring)
-    simp only [channelFiberIP, channelCoeff, Hmat, HmatOf, dotProduct, Matrix.mulVec, Fin.sum_univ_six,
-      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Pi.star_apply, star_def, map_zero, map_one]
-    linear_combination ((199 / 2 : ℂ) + 2 * ((Real.cos (2 * θ) : ℝ) : ℂ) - 6 * ((Real.cos (4 * θ) : ℝ) : ℂ)) * hB
-  · -- (sz, sz1) = 0
-    refine eval_fiber_integral (k0 := 0) (k2 := 0) (k4 := 0) (l4 := 3 * I * (1 - Bc)) (fun θ => ?_) (by ring)
-    simp only [channelFiberIP, channelCoeff, Hmat, HmatOf, dotProduct, Matrix.mulVec, Fin.sum_univ_six,
-      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Pi.star_apply, star_def, map_zero, map_one]; ring
-  · -- (sz1, l) = 0
-    refine eval_fiber_integral (k0 := 0) (k2 := 0) (k4 := 0) (l4 := 6 * I) (fun θ => ?_) (by ring)
-    simp only [channelFiberIP, channelCoeff, Hmat, HmatOf, dotProduct, Matrix.mulVec, Fin.sum_univ_six,
-      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Pi.star_apply, star_def, map_zero, map_one]; ring
-  · -- (sz1, jz) = 0
-    refine eval_fiber_integral (k0 := 0) (k2 := 0) (k4 := 0) (l4 := 6 * I * (B - 1)) (fun θ => ?_) (by ring)
-    simp only [channelFiberIP, channelCoeff, Hmat, HmatOf, dotProduct, Matrix.mulVec, Fin.sum_univ_six,
-      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Pi.star_apply, star_def, map_zero, map_one]; ring
-  · -- (sz1, j1) = 0
-    refine eval_fiber_integral (k0 := -1) (k2 := 2) (k4 := 0) (l4 := 0) (fun θ => ?_) (by ring)
-    simp only [channelFiberIP, channelCoeff, Hmat, HmatOf, dotProduct, Matrix.mulVec, Fin.sum_univ_six,
-      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Pi.star_apply, star_def, map_zero, map_one]; ring
-  · -- (sz1, sz) = 0
-    refine eval_fiber_integral (k0 := 0) (k2 := 0) (k4 := 0) (l4 := 3 * I * (B - 1)) (fun θ => ?_) (by ring)
-    simp only [channelFiberIP, channelCoeff, Hmat, HmatOf, dotProduct, Matrix.mulVec, Fin.sum_univ_six,
-      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Pi.star_apply, star_def, map_zero, map_one]; ring
-  · -- (sz1, sz1) = 203/2
-    refine eval_fiber_integral (k0 := 201 / 2) (k2 := 2) (k4 := 0) (l4 := 0) (fun θ => ?_) (by ring)
-    simp only [channelFiberIP, channelCoeff, Hmat, HmatOf, dotProduct, Matrix.mulVec, Fin.sum_univ_six,
-      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, Pi.star_apply, star_def, map_zero, map_one]; ring
+  cases a
+  · exact totalIP_row_l b ω
+  · exact totalIP_row_jz b ω
+  · exact totalIP_row_j1 b ω
+  · exact totalIP_row_sz b ω
+  · exact totalIP_row_sz1 b ω
 
-/-! ### 4. Exact Algebraic Verification of ALL 20 Two-Horizon Dispersion Equations -/
+/-! ### 7. Exact Consistency Between 4-Fiber POVM Matrix Elements and Mellin Dispersion Kernel -/
 
 def I0_num (q : ℂ) : ℂ := 1 - q
-def Ic2_num (q : ℂ) : ℂ := (1 / 2 : ℂ) * (1 - q) ^ 2
 def Ic4_num (q : ℂ) : ℂ := (1 / 3 : ℂ) * q * (q - 2) * (1 - q)
 def Is4_num (q : ℂ) : ℂ := -(1 / 3 : ℂ) * q * (q - 2) * (1 - q)
 
 def B1 (x : ℂ) : ℂ := (x - 1 / 2) / (x + 1 / 2)
+def B2 (x : ℂ) : ℂ := (x - 3 / 2) / (x + 3 / 2)
+def B3 (x : ℂ) : ℂ := (x - 5 / 2) / (x + 5 / 2)
 
-/-- Purely `I`-free rational core of `F_model_num`. -/
+def P0 (_ : ℂ) : ℂ := 1
+def P1 (x : ℂ) : ℂ := B1 x
+def P2 (x : ℂ) : ℂ := B1 x * B2 x
+def P3 (x : ℂ) : ℂ := B1 x * B2 x * B3 x
+
+/-- Rational Blaschke channel vectors evaluated on the imaginary axis `ω = i u`
+    (where `phi_k(i u) = P_k(u)` is rational). -/
+def chVecImag (a : Channel) (u : ℂ) : KVec :=
+  let p0 := P0 u
+  let p1 := P1 u
+  let p2 := P2 u
+  let p3 := P3 u
+  let pw := 8 * p1 - (4 / 5 : ℂ) * p2 - (16 / 5 : ℂ) * p3
+  match a with
+  | .l   => ⟨vec6 (-2 * p0) 0 p1 0 0 0, vec6 0 0 0 0 0 0, p1, vec4 0 0 0 0⟩
+  | .jz  => ⟨vec6 (2 * p0) 0 0 p1 p2 p3, vec6 0 0 0 0 0 0, -(p1 * pw),
+             vec4 (p1 * p0) (p1 * p1) (p1 * p2) (p1 * p3)⟩
+  | .j1  => ⟨vec6 0 0 0 0 0 0, vec6 0 0 p0 p1 p2 p3, 0, vec4 0 0 0 0⟩
+  | .sz  => ⟨vec6 p0 p1 0 0 0 0, vec6 0 0 0 0 0 0, 0, vec4 0 0 0 0⟩
+  | .sz1 => ⟨vec6 0 0 0 0 0 0, vec6 p0 p1 0 0 0 0, 0, vec4 0 0 0 0⟩
+
+/-- Exact analytic continuation of the 4-fiber POVM matrix element `⟨bra(iu) | M(q, t₁) | ket(iv)⟩`
+    (with transcendental denominator `cos(πq/2)` or `sin(πq/2)` factored out). -/
+def fourFiberMellin (v w : KVec) (q : ℂ) (t1 : Fin 2) : ℂ :=
+  let cp := v.ev ⬝ᵥ Gp_e.mulVec w.ev + v.od ⬝ᵥ Gp_o.mulVec w.od +
+            (1 / 2 : ℂ) * v.perp * w.perp + (1 / 2 : ℂ) * (v.aux ⬝ᵥ Qmat.mulVec w.aux)
+  let cm := v.ev ⬝ᵥ Gm_e.mulVec w.ev + v.od ⬝ᵥ Gm_o.mulVec w.od +
+            (1 / 2 : ℂ) * v.perp * w.perp + (1 / 2 : ℂ) * (v.aux ⬝ᵥ Qmat.mulVec w.aux)
+  let sp := toS12 v.ev v.od ⬝ᵥ Gs.mulVec (toS12 w.ev w.od)
+  let sm := toS12 v.ev (fun i => -(v.od i)) ⬝ᵥ Gs.mulVec (toS12 w.ev (fun i => -(w.od i)))
+  match t1 with
+  | 0 => (cp + cm + sp + sm) * I0_num q + (cp - cm) * Ic4_num q
+  | 1 => (sp - sm) * Is4_num q
+
+/-- Purely `I`-free rational core of the Mellin pairing for the 4-fiber commuting POVM model
+    on channels `(l, j_z, j_1) × (s_z, s_{z1})`. -/
 def F_model_real (bc kc : Channel) (u v q : ℂ) (t1 : Fin 2) : ℂ :=
-  let bu := B1 u
-  let bv := B1 v
+  let u1 := P1 u; let u2 := P2 u; let u3 := P3 u
+  let v1 := P1 v
   match bc, kc, t1 with
-  | .l,   .sz,  0 => -2 * I0_num q - 6 * bv * Ic4_num q + 2 * bu * bv * I0_num q
-  | .l,   .sz1, 1 => -6 * Is4_num q
-  | .jz,  .sz,  0 => 2 * I0_num q + 6 * bv * Ic4_num q +
-                     bu * (-2 * I0_num q + 4 * Ic2_num q + 3 * Ic4_num q) +
-                     bu * bv * (-I0_num q - 2 * Ic2_num q - 9 * Ic4_num q)
-  | .jz,  .sz1, 1 => 6 * (1 - bu) * Is4_num q
-  | .j1,  .sz,  1 => -3 * (1 - bv) * Is4_num q
-  | .j1,  .sz1, 0 => -I0_num q + 2 * Ic2_num q
-  | .sz,  .sz,  0 => I0_num q + 3 * (bu + bv) * Ic4_num q +
-                     bu * bv * ((199 / 2 : ℂ) * I0_num q + 2 * Ic2_num q - 6 * Ic4_num q)
-  | .sz,  .sz1, 1 => 3 * (1 - bu) * Is4_num q
-  | .sz1, .sz,  1 => -3 * (1 - bv) * Is4_num q
-  | .sz1, .sz1, 0 => (201 / 2 : ℂ) * I0_num q + 2 * Ic2_num q
-  | _,    _,    _ => 0
+  | .l,  .sz,  0 =>
+      (-2 + 2 * u1 * v1) * I0_num q + (-33 * v1) * Ic4_num q
+  | .l,  .sz1, 1 =>
+      21 * Is4_num q
+  | .jz, .sz,  0 =>
+      (2 - 4 * u1 + (2 / 5 : ℂ) * u2 + (12 / 5 : ℂ) * u2 * v1 +
+        (8 / 5 : ℂ) * u3 - (12 / 5 : ℂ) * u3 * v1) * I0_num q +
+      (33 * v1 + 2 * u1 - 44 * u1 * v1 - (4 / 5 : ℂ) * u2 - (11 / 5 : ℂ) * u2 * v1 -
+        (6 / 5 : ℂ) * u3 + (6 / 5 : ℂ) * u3 * v1) * Ic4_num q
+  | .jz, .sz1, 1 =>
+      (-21 + 26 * u1 + 7 * u2) * Is4_num q
+  | .j1, .sz,  1 =>
+      (4 - 9 * u1 + 18 * u1 * v1 + (24 / 5 : ℂ) * u2 - 6 * u2 * v1 +
+        (1 / 5 : ℂ) * u3) * Is4_num q
+  | .j1, .sz1, 0 =>
+      (-(16 / 3 : ℂ) + (22 / 3 : ℂ) * u1 + (5 / 3 : ℂ) * u1 * v1 +
+        (8 / 3 : ℂ) * u2 - (20 / 3 : ℂ) * u2 * v1 - (2 / 3 : ℂ) * u3 + u3 * v1) * I0_num q +
+      (-24 + 8 * v1 + 18 * u1 - 11 * u1 * v1 - 6 * u2 + (16 / 5 : ℂ) * u2 * v1 -
+        (1 / 5 : ℂ) * u3 * v1) * Ic4_num q
+  | _,   _,    _ => 0
 
 def F_model_num (bc kc : Channel) (u v q : ℂ) (t1 : Fin 2) : ℂ :=
   (if t1 = 0 then 1 else I) * F_model_real bc kc u v q t1
+
+/-- **Exact Fiber-to-Mellin Consistency Theorem:**
+    For ALL bra channels `bc ∈ {l, j_z, j_1}`, ALL ket channels `kc ∈ {s_z, s_{z1}}`,
+    and BOTH parity sectors `t₁ ∈ {0, 1}`, the 4-fiber POVM matrix element `fourFiberMellin`
+    computed directly from `(Gp_e, Gm_e, Gp_o, Gm_o, Gs, Qmat)` equals `F_model_num` identically! -/
+theorem F_model_eq_four_fiber_pairing (bc kc : Channel) (u v q : ℂ) (t1 : Fin 2)
+    (hbc : bc = .l ∨ bc = .jz ∨ bc = .j1) (hkc : kc = .sz ∨ kc = .sz1) :
+    fourFiberMellin (chVecImag bc u) (chVecImag kc v) q t1 = F_model_num bc kc u v q t1 := by
+  unfold fourFiberMellin
+  simp only [toS12_Gs_eq_gsBlockForm]
+  rcases hbc with rfl | rfl | rfl <;> rcases hkc with rfl | rfl <;> fin_cases t1 <;>
+    simp only [chVecImag, gsBlockForm, F_model_num, F_model_real, P0,
+      dotProduct, Matrix.mulVec, Matrix.transpose_apply, Fin.sum_univ_six, Fin.sum_univ_four,
+      Gp_e, Gm_e, Gp_o, Gm_o, Qmat, Bs_eo,
+      vec6_0, vec6_1, vec6_2, vec6_3, vec6_4, vec6_5, vec4_0, vec4_1, vec4_2, vec4_3,
+      Fin.zero_eta, Fin.mk_one, Fin.isValue, Fin.reduceEq, ↓reduceIte] <;> ring
+
+/-! ### 8. Exact Algebraic Verification of ALL 12 `(l), (V1), (V2)` Mellin Dispersion Equations -/
 
 def bra_shift (bc : Channel) (ds : Int) (t : ℂ) : ℂ :=
   match bc, ds with
@@ -721,15 +1307,10 @@ def bra_shift (bc : Channel) (ds : Int) (t : ℂ) : ℂ :=
   | .l,   -1 => 1 / (2 - t)
   | .jz,  -1 => 1 / (2 - t)
   | .sz,  -1 => 1 / (2 - t)
-  | .l,   -2 => -(1 / (t - 1)) * (1 / (3 - t))
-  | .jz,  -2 => -(1 / (t - 1)) * (1 / (3 - t))
-  | .sz,  -2 => -(1 / (t - 1)) * (1 / (3 - t))
   | .j1,  0  => 1
   | .sz1, 0  => 1
   | .j1,  -1 => -(1 / (t - 1))
   | .sz1, -1 => -(1 / (t - 1))
-  | .j1,  -2 => -(1 / (t - 1)) * (1 / (t - 2))
-  | .sz1, -2 => -(1 / (t - 1)) * (1 / (t - 2))
   | _,    _  => 0
 
 def trigSign (s : Fin 2) (dq : Int) : ℂ :=
@@ -737,10 +1318,8 @@ def trigSign (s : Fin 2) (dq : Int) : ℂ :=
   | _, 0  => 1
   | 0, -1 => 1
   | 1, -1 => -1
-  | _, -2 => -1
   | _, _  => 0
 
-/-- Purely `I`-free rational core of `ket_shift`. -/
 def ket_shift_real (t2 : Fin 2) (q : ℂ) (dq : Int) : ℂ :=
   trigSign t2 dq *
     match t2 with
@@ -764,7 +1343,6 @@ def phaseI : Fin 2 → Fin 2 → ℂ
   | 1, 0 => I
   | 1, 1 => -1
 
-/-- Purely `I`-free rational core of `AB_rat`. -/
 def AB_rat_real (bc : Channel) (signB : ℂ) (p₁ p₂ : ℂ) (dq₁ dq₂ : Int) (t₁ t₂ : Fin 2) : ℂ :=
   let q₁ : ℂ := p₁ + (dq₁ : ℂ)
   let q₂ : ℂ := p₂ + (dq₂ : ℂ)
@@ -797,9 +1375,6 @@ def AB_rat (bc : Channel) (signB : ℂ) (p₁ p₂ : ℂ) (dq₁ dq₂ : Int) (t
     F_model_num bc kcB u vB q₂ t₂
   termA + termB
 
-private lemma int_neg1_add_neg1 : (-1 : Int) + (-1 : Int) = -2 := rfl
-
-/-- Exact universal factorization separating all powers of `I` from the rational core `AB_rat_real`. -/
 theorem AB_rat_eq_phase_mul_real (bc : Channel) (signB p₁ p₂ : ℂ) (dq₁ dq₂ : Int) (t₁ t₂ : Fin 2) :
     AB_rat bc signB p₁ p₂ dq₁ dq₂ t₁ t₂ =
       phaseI t₁ t₂ * AB_rat_real bc signB p₁ p₂ dq₁ dq₂ t₁ t₂ := by
@@ -821,20 +1396,20 @@ theorem AB_rat_eq_phase_mul_real (bc : Channel) (signB p₁ p₂ : ℂ) (dq₁ d
 
 /-- **Theorem 4A — Scalar `(l)` Dispersion Identity (all 4 parities):** `A_l - B_l ≡ 0`. -/
 theorem dispersion_l (p₁ p₂ : ℂ) (s₁ s₂ : Fin 2)
-    (ht1 : p₁ + p₂ - 3 ≠ 0) (ht2 : p₁ + p₂ - 2 ≠ 0)
+    (ht3 : p₁ + p₂ - 3 ≠ 0) (ht2 : p₁ + p₂ - 2 ≠ 0)
     (hp1 : 3 - p₁ ≠ 0) (hp2 : 3 - p₂ ≠ 0) :
     AB_rat .l (-1) p₁ p₂ 0 0 s₁ s₂ = 0 := by
   rw [AB_rat_eq_phase_mul_real]
   suffices h : AB_rat_real .l (-1) p₁ p₂ 0 0 s₁ s₂ = 0 by rw [h, mul_zero]
   fin_cases s₁ <;> fin_cases s₂ <;> simp only [Fin.zero_eta, Fin.mk_one]
   · simp only [AB_rat_real, bra_shift, ket_shift_real, trigSign, F_model_real, epsCh,
-      B1, I0_num, Ic4_num, Int.cast_zero, add_zero, ↓reduceIte]
+      P1, B1, I0_num, Ic4_num, Int.cast_zero, add_zero, ↓reduceIte]
     have h1 : p₁ + p₂ - 5 / 2 + 1 / 2 = p₁ + p₂ - 2 := by ring
     have h2 : 5 / 2 - p₂ + 1 / 2 = 3 - p₂ := by ring
     have h3 : 5 / 2 - p₁ + 1 / 2 = 3 - p₁ := by ring
     have h4 : 1 - (p₁ + p₂ - 2) = -(p₁ + p₂ - 3) := by ring
     simp only [h1, h2, h3, h4]
-    field_simp [ht1, ht2, hp1, hp2]
+    field_simp [ht3, ht2, hp1, hp2]
     ring
   · simp [AB_rat_real, bra_shift, ket_shift_real, trigSign, F_model_real, epsCh]
   · simp [AB_rat_real, bra_shift, ket_shift_real, trigSign, F_model_real, epsCh]
@@ -842,13 +1417,73 @@ theorem dispersion_l (p₁ p₂ : ℂ) (s₁ s₂ : Fin 2)
       Is4_num, Int.cast_zero, add_zero, ↓reduceIte, Fin.isValue, Fin.reduceEq]
     have h4 : 1 - (p₁ + p₂ - 2) = -(p₁ + p₂ - 3) := by ring
     simp only [h4]
-    field_simp [ht1]
+    field_simp [ht3]
     ring
 
+private lemma dispersion_V1_00 (p₁ p₂ : ℂ)
+    (ht3 : p₁ + p₂ - 3 ≠ 0) (ht2 : p₁ + p₂ - 2 ≠ 0)
+    (ht1 : p₁ + p₂ - 1 ≠ 0) (ht0 : p₁ + p₂ ≠ 0)
+    (hp1 : 3 - p₁ ≠ 0) (hp2 : 3 - p₂ ≠ 0)
+    (hp1p : 4 - p₁ ≠ 0) (hp2p : 4 - p₂ ≠ 0) :
+    AB_rat_real .jz 1 p₁ p₂ 0 0 0 0 +
+      p₁ * AB_rat_real .j1 1 p₁ p₂ (-1) 0 1 0 +
+      p₂ * AB_rat_real .j1 1 p₁ p₂ 0 (-1) 0 1 = 0 := by
+  simp only [AB_rat_real, bra_shift, ket_shift_real, trigSign, F_model_real, epsCh,
+    P1, P2, P3, B1, B2, B3, I0_num, Ic4_num, Is4_num,
+    Int.cast_zero, Int.cast_neg, Int.cast_one, add_zero, zero_add, ↓reduceIte,
+    Fin.isValue, Fin.reduceEq]
+  have ha1 : p₁ + p₂ - 5 / 2 + 1 / 2 = p₁ + p₂ - 2 := by ring
+  have ha2 : p₁ + p₂ - 5 / 2 + 3 / 2 = p₁ + p₂ - 1 := by ring
+  have ha3 : p₁ + p₂ - 5 / 2 + 5 / 2 = p₁ + p₂ := by ring
+  have hb1 : p₁ + -1 + p₂ - 5 / 2 + 1 / 2 = p₁ + p₂ - 3 := by ring
+  have hb2 : p₁ + -1 + p₂ - 5 / 2 + 3 / 2 = p₁ + p₂ - 2 := by ring
+  have hb3 : p₁ + -1 + p₂ - 5 / 2 + 5 / 2 = p₁ + p₂ - 1 := by ring
+  have hc1 : p₁ + (p₂ + -1) - 5 / 2 + 1 / 2 = p₁ + p₂ - 3 := by ring
+  have hc2 : p₁ + (p₂ + -1) - 5 / 2 + 3 / 2 = p₁ + p₂ - 2 := by ring
+  have hc3 : p₁ + (p₂ + -1) - 5 / 2 + 5 / 2 = p₁ + p₂ - 1 := by ring
+  have hv1 : 5 / 2 - p₁ + 1 / 2 = 3 - p₁ := by ring
+  have hv2 : 5 / 2 - p₂ + 1 / 2 = 3 - p₂ := by ring
+  have hv1m : 5 / 2 - (p₁ + -1) + 1 / 2 = 4 - p₁ := by ring
+  have hv2m : 5 / 2 - (p₂ + -1) + 1 / 2 = 4 - p₂ := by ring
+  have htA : 1 - (p₁ + p₂ - 2) = -(p₁ + p₂ - 3) := by ring
+  have htB : p₁ + p₂ - 2 - 1 = p₁ + p₂ - 3 := by ring
+  simp only [ha1, ha2, ha3, hb1, hb2, hb3, hc1, hc2, hc3, hv1, hv2, hv1m, hv2m, htA, htB]
+  field_simp [ht3, ht2, ht1, ht0, hp1, hp2, hp1p, hp2p]
+  ring
+
+private lemma dispersion_V1_11 (p₁ p₂ : ℂ)
+    (ht3 : p₁ + p₂ - 3 ≠ 0) (ht2 : p₁ + p₂ - 2 ≠ 0) (ht1 : p₁ + p₂ - 1 ≠ 0)
+    (hp1 : 3 - p₁ ≠ 0) (hp2 : 3 - p₂ ≠ 0) (hp1p : 4 - p₁ ≠ 0) (hp2p : 4 - p₂ ≠ 0) :
+    -AB_rat_real .jz 1 p₁ p₂ 0 0 1 1 +
+      p₁ * AB_rat_real .j1 1 p₁ p₂ (-1) 0 0 1 +
+      p₂ * AB_rat_real .j1 1 p₁ p₂ 0 (-1) 1 0 = 0 := by
+  simp only [AB_rat_real, bra_shift, ket_shift_real, trigSign, F_model_real, epsCh,
+    P1, P2, P3, B1, B2, B3, I0_num, Ic4_num, Is4_num,
+    Int.cast_zero, Int.cast_neg, Int.cast_one, add_zero, zero_add, ↓reduceIte,
+    Fin.isValue, Fin.reduceEq]
+  have ha1 : p₁ + p₂ - 5 / 2 + 1 / 2 = p₁ + p₂ - 2 := by ring
+  have ha2 : p₁ + p₂ - 5 / 2 + 3 / 2 = p₁ + p₂ - 1 := by ring
+  have hb1 : p₁ + -1 + p₂ - 5 / 2 + 1 / 2 = p₁ + p₂ - 3 := by ring
+  have hb2 : p₁ + -1 + p₂ - 5 / 2 + 3 / 2 = p₁ + p₂ - 2 := by ring
+  have hb3 : p₁ + -1 + p₂ - 5 / 2 + 5 / 2 = p₁ + p₂ - 1 := by ring
+  have hc1 : p₁ + (p₂ + -1) - 5 / 2 + 1 / 2 = p₁ + p₂ - 3 := by ring
+  have hc2 : p₁ + (p₂ + -1) - 5 / 2 + 3 / 2 = p₁ + p₂ - 2 := by ring
+  have hc3 : p₁ + (p₂ + -1) - 5 / 2 + 5 / 2 = p₁ + p₂ - 1 := by ring
+  have hv1 : 5 / 2 - p₁ + 1 / 2 = 3 - p₁ := by ring
+  have hv2 : 5 / 2 - p₂ + 1 / 2 = 3 - p₂ := by ring
+  have hv1m : 5 / 2 - (p₁ + -1) + 1 / 2 = 4 - p₁ := by ring
+  have hv2m : 5 / 2 - (p₂ + -1) + 1 / 2 = 4 - p₂ := by ring
+  have htA : 1 - (p₁ + p₂ - 2) = -(p₁ + p₂ - 3) := by ring
+  have htB : p₁ + p₂ - 2 - 1 = p₁ + p₂ - 3 := by ring
+  simp only [ha1, ha2, hb1, hb2, hb3, hc1, hc2, hc3, hv1, hv2, hv1m, hv2m, htA, htB]
+  field_simp [ht3, ht2, ht1, hp1, hp2, hp1p, hp2p]
+  ring
+
 /-- **Theorem 4B — Spin-1 `(V1)` Dispersion Identity (all 4 parities):**
-    `(A_jz + B_jz) + D(A_j1 + B_j1) ≡ 0`. -/
+    `M_o (A_{jz} + B_{jz}) + w (A_{j1} + B_{j1}) ≡ 0`. -/
 theorem dispersion_V1 (p₁ p₂ : ℂ) (s₁ s₂ : Fin 2)
-    (ht1 : p₁ + p₂ - 3 ≠ 0) (ht2 : p₁ + p₂ - 2 ≠ 0)
+    (ht3 : p₁ + p₂ - 3 ≠ 0) (ht2 : p₁ + p₂ - 2 ≠ 0)
+    (ht1 : p₁ + p₂ - 1 ≠ 0) (ht0 : p₁ + p₂ ≠ 0)
     (hp1 : 3 - p₁ ≠ 0) (hp2 : 3 - p₂ ≠ 0)
     (hp1p : 4 - p₁ ≠ 0) (hp2p : 4 - p₂ ≠ 0) :
     AB_rat .jz 1 p₁ p₂ 0 0 s₁ s₂ -
@@ -856,57 +1491,78 @@ theorem dispersion_V1 (p₁ p₂ : ℂ) (s₁ s₂ : Fin 2)
       I * p₂ * AB_rat .j1 1 p₁ p₂ 0 (-1) s₁ (flip2 s₂) = 0 := by
   rw [AB_rat_eq_phase_mul_real, AB_rat_eq_phase_mul_real, AB_rat_eq_phase_mul_real]
   fin_cases s₁ <;> fin_cases s₂ <;> simp only [Fin.zero_eta, Fin.mk_one]
-  · -- (0, 0)
-    have hred :
-        AB_rat_real .jz 1 p₁ p₂ 0 0 0 0 +
-          p₁ * AB_rat_real .j1 1 p₁ p₂ (-1) 0 1 0 +
-          p₂ * AB_rat_real .j1 1 p₁ p₂ 0 (-1) 0 1 = 0 := by
-      simp only [AB_rat_real, bra_shift, ket_shift_real, trigSign, F_model_real, epsCh,
-        B1, I0_num, Ic2_num, Ic4_num, Is4_num,
-        Int.cast_zero, Int.cast_neg, Int.cast_one, add_zero, zero_add, ↓reduceIte,
-        Fin.isValue, Fin.reduceEq]
-      have h1 : p₁ + p₂ - 5 / 2 + 1 / 2 = p₁ + p₂ - 2 := by ring
-      have h2 : 5 / 2 - p₂ + 1 / 2 = 3 - p₂ := by ring
-      have h3 : 5 / 2 - p₁ + 1 / 2 = 3 - p₁ := by ring
-      have h4 : 1 - (p₁ + p₂ - 2) = -(p₁ + p₂ - 3) := by ring
-      have h5 : p₁ + p₂ - 2 - 1 = p₁ + p₂ - 3 := by ring
-      simp only [h1, h2, h3, h4, h5]
-      field_simp [ht1, ht2, hp1, hp2]
-      ring
+  · have hred := dispersion_V1_00 p₁ p₂ ht3 ht2 ht1 ht0 hp1 hp2 hp1p hp2p
     simp only [flip2, phaseI]
     linear_combination hred -
       (p₁ * AB_rat_real .j1 1 p₁ p₂ (-1) 0 1 0 +
        p₂ * AB_rat_real .j1 1 p₁ p₂ 0 (-1) 0 1) * I_sq
-  · -- (0, 1): vanishes identically by parity
-    simp [AB_rat_real, bra_shift, ket_shift_real, trigSign, F_model_real, epsCh, flip2]
-  · -- (1, 0): vanishes identically by parity
-    simp [AB_rat_real, bra_shift, ket_shift_real, trigSign, F_model_real, epsCh, flip2]
-  · -- (1, 1)
-    have hred :
-        -AB_rat_real .jz 1 p₁ p₂ 0 0 1 1 +
-          p₁ * AB_rat_real .j1 1 p₁ p₂ (-1) 0 0 1 +
-          p₂ * AB_rat_real .j1 1 p₁ p₂ 0 (-1) 1 0 = 0 := by
-      simp only [AB_rat_real, bra_shift, ket_shift_real, trigSign, F_model_real, epsCh,
-        B1, I0_num, Ic2_num, Is4_num,
-        Int.cast_zero, Int.cast_neg, Int.cast_one, add_zero, zero_add, ↓reduceIte,
-        Fin.isValue, Fin.reduceEq]
-      have h1 : p₁ + p₂ - 5 / 2 + 1 / 2 = p₁ + p₂ - 2 := by ring
-      have h2m : 5 / 2 - (p₂ + -1) + 1 / 2 = 4 - p₂ := by ring
-      have h3m : 5 / 2 - (p₁ + -1) + 1 / 2 = 4 - p₁ := by ring
-      have h4 : 1 - (p₁ + p₂ - 2) = -(p₁ + p₂ - 3) := by ring
-      have h5 : p₁ + p₂ - 2 - 1 = p₁ + p₂ - 3 := by ring
-      simp only [h1, h2m, h3m, h4, h5]
-      field_simp [ht1, ht2, hp1p, hp2p]
-      ring
+  · simp [AB_rat_real, bra_shift, ket_shift_real, trigSign, F_model_real, epsCh, flip2]
+  · simp [AB_rat_real, bra_shift, ket_shift_real, trigSign, F_model_real, epsCh, flip2]
+  · have hred := dispersion_V1_11 p₁ p₂ ht3 ht2 ht1 hp1 hp2 hp1p hp2p
     simp only [flip2, phaseI]
     linear_combination hred -
       (p₁ * AB_rat_real .j1 1 p₁ p₂ (-1) 0 0 1 +
        p₂ * AB_rat_real .j1 1 p₁ p₂ 0 (-1) 1 0) * I_sq
 
+private lemma dispersion_V2_01 (p₁ p₂ : ℂ)
+    (ht4 : p₁ + p₂ - 4 ≠ 0) (ht3 : p₁ + p₂ - 3 ≠ 0)
+    (ht2 : p₁ + p₂ - 2 ≠ 0) (ht1 : p₁ + p₂ - 1 ≠ 0) (ht0 : p₁ + p₂ ≠ 0)
+    (hp1 : 3 - p₁ ≠ 0) (hp2 : 3 - p₂ ≠ 0) (hp2p : 4 - p₂ ≠ 0) :
+    AB_rat_real .j1 (-1) p₁ p₂ 0 0 0 1 -
+      p₁ * AB_rat_real .jz (-1) p₁ p₂ (-1) 0 1 1 +
+      p₂ * AB_rat_real .jz (-1) p₁ p₂ 0 (-1) 0 0 = 0 := by
+  simp only [AB_rat_real, bra_shift, ket_shift_real, trigSign, F_model_real, epsCh,
+    P1, P2, P3, B1, B2, B3, I0_num, Ic4_num, Is4_num,
+    Int.cast_zero, Int.cast_neg, Int.cast_one, add_zero, zero_add, ↓reduceIte,
+    Fin.isValue, Fin.reduceEq]
+  have ha1 : p₁ + p₂ - 5 / 2 + 1 / 2 = p₁ + p₂ - 2 := by ring
+  have ha2 : p₁ + p₂ - 5 / 2 + 3 / 2 = p₁ + p₂ - 1 := by ring
+  have ha3 : p₁ + p₂ - 5 / 2 + 5 / 2 = p₁ + p₂ := by ring
+  have hb1 : p₁ + -1 + p₂ - 5 / 2 + 1 / 2 = p₁ + p₂ - 3 := by ring
+  have hb2 : p₁ + -1 + p₂ - 5 / 2 + 3 / 2 = p₁ + p₂ - 2 := by ring
+  have hc1 : p₁ + (p₂ + -1) - 5 / 2 + 1 / 2 = p₁ + p₂ - 3 := by ring
+  have hc2 : p₁ + (p₂ + -1) - 5 / 2 + 3 / 2 = p₁ + p₂ - 2 := by ring
+  have hc3 : p₁ + (p₂ + -1) - 5 / 2 + 5 / 2 = p₁ + p₂ - 1 := by ring
+  have hv1 : 5 / 2 - p₁ + 1 / 2 = 3 - p₁ := by ring
+  have hv2 : 5 / 2 - p₂ + 1 / 2 = 3 - p₂ := by ring
+  have hv2m : 5 / 2 - (p₂ + -1) + 1 / 2 = 4 - p₂ := by ring
+  have ht4' : 2 - (p₁ + p₂ - 2) = -(p₁ + p₂ - 4) := by ring
+  simp only [ha1, ha2, ha3, hb1, hb2, hc1, hc2, hc3, hv1, hv2, hv2m, ht4']
+  field_simp [ht4, ht3, ht2, ht1, ht0, hp1, hp2, hp2p]
+  ring
+
+private lemma dispersion_V2_10 (p₁ p₂ : ℂ)
+    (ht4 : p₁ + p₂ - 4 ≠ 0) (ht3 : p₁ + p₂ - 3 ≠ 0)
+    (ht2 : p₁ + p₂ - 2 ≠ 0) (ht1 : p₁ + p₂ - 1 ≠ 0) (ht0 : p₁ + p₂ ≠ 0)
+    (hp1 : 3 - p₁ ≠ 0) (hp2 : 3 - p₂ ≠ 0) (hp1p : 4 - p₁ ≠ 0) :
+    AB_rat_real .j1 (-1) p₁ p₂ 0 0 1 0 +
+      p₁ * AB_rat_real .jz (-1) p₁ p₂ (-1) 0 0 0 -
+      p₂ * AB_rat_real .jz (-1) p₁ p₂ 0 (-1) 1 1 = 0 := by
+  simp only [AB_rat_real, bra_shift, ket_shift_real, trigSign, F_model_real, epsCh,
+    P1, P2, P3, B1, B2, B3, I0_num, Ic4_num, Is4_num,
+    Int.cast_zero, Int.cast_neg, Int.cast_one, add_zero, zero_add, ↓reduceIte,
+    Fin.isValue, Fin.reduceEq]
+  have ha1 : p₁ + p₂ - 5 / 2 + 1 / 2 = p₁ + p₂ - 2 := by ring
+  have ha2 : p₁ + p₂ - 5 / 2 + 3 / 2 = p₁ + p₂ - 1 := by ring
+  have ha3 : p₁ + p₂ - 5 / 2 + 5 / 2 = p₁ + p₂ := by ring
+  have hb1 : p₁ + -1 + p₂ - 5 / 2 + 1 / 2 = p₁ + p₂ - 3 := by ring
+  have hb2 : p₁ + -1 + p₂ - 5 / 2 + 3 / 2 = p₁ + p₂ - 2 := by ring
+  have hb3 : p₁ + -1 + p₂ - 5 / 2 + 5 / 2 = p₁ + p₂ - 1 := by ring
+  have hc1 : p₁ + (p₂ + -1) - 5 / 2 + 1 / 2 = p₁ + p₂ - 3 := by ring
+  have hc2 : p₁ + (p₂ + -1) - 5 / 2 + 3 / 2 = p₁ + p₂ - 2 := by ring
+  have hv1 : 5 / 2 - p₁ + 1 / 2 = 3 - p₁ := by ring
+  have hv2 : 5 / 2 - p₂ + 1 / 2 = 3 - p₂ := by ring
+  have hv1m : 5 / 2 - (p₁ + -1) + 1 / 2 = 4 - p₁ := by ring
+  have ht4' : 2 - (p₁ + p₂ - 2) = -(p₁ + p₂ - 4) := by ring
+  simp only [ha1, ha2, ha3, hb1, hb2, hb3, hc1, hc2, hv1, hv2, hv1m, ht4']
+  field_simp [ht4, ht3, ht2, ht1, ht0, hp1, hp2, hp1p]
+  ring
+
 /-- **Theorem 4C — Spin-1 `(V2)` Dispersion Identity (all 4 parities):**
-    `(A_j1 - B_j1) - D(A_jz - B_jz) ≡ 0`. -/
+    `M_o (A_{j1} - B_{j1}) - w (A_{jz} - B_{jz}) ≡ 0`. -/
 theorem dispersion_V2 (p₁ p₂ : ℂ) (s₁ s₂ : Fin 2)
-    (ht1 : p₁ + p₂ - 3 ≠ 0) (ht3 : p₁ + p₂ - 4 ≠ 0)
+    (ht4 : p₁ + p₂ - 4 ≠ 0) (ht3 : p₁ + p₂ - 3 ≠ 0)
+    (ht2 : p₁ + p₂ - 2 ≠ 0) (ht1 : p₁ + p₂ - 1 ≠ 0) (ht0 : p₁ + p₂ ≠ 0)
     (hp1 : 3 - p₁ ≠ 0) (hp2 : 3 - p₂ ≠ 0)
     (hp1p : 4 - p₁ ≠ 0) (hp2p : 4 - p₂ ≠ 0) :
     AB_rat .j1 (-1) p₁ p₂ 0 0 s₁ s₂ +
@@ -915,194 +1571,15 @@ theorem dispersion_V2 (p₁ p₂ : ℂ) (s₁ s₂ : Fin 2)
   rw [AB_rat_eq_phase_mul_real, AB_rat_eq_phase_mul_real, AB_rat_eq_phase_mul_real]
   fin_cases s₁ <;> fin_cases s₂ <;> simp only [Fin.zero_eta, Fin.mk_one]
   · simp [AB_rat_real, bra_shift, ket_shift_real, trigSign, F_model_real, epsCh, flip2]
-  · -- (0, 1)
-    have hred :
-        AB_rat_real .j1 (-1) p₁ p₂ 0 0 0 1 -
-          p₁ * AB_rat_real .jz (-1) p₁ p₂ (-1) 0 1 1 +
-          p₂ * AB_rat_real .jz (-1) p₁ p₂ 0 (-1) 0 0 = 0 := by
-      simp only [AB_rat_real, bra_shift, ket_shift_real, trigSign, F_model_real, epsCh,
-        B1, I0_num, Ic2_num, Ic4_num, Is4_num,
-        Int.cast_zero, Int.cast_neg, Int.cast_one, add_zero, zero_add, ↓reduceIte,
-        Fin.isValue, Fin.reduceEq]
-      have h1m : p₁ + -1 + p₂ - 5 / 2 + 1 / 2 = p₁ + p₂ - 3 := by ring
-      have h1m' : p₁ + (p₂ + -1) - 5 / 2 + 1 / 2 = p₁ + p₂ - 3 := by ring
-      have h3 : 5 / 2 - p₁ + 1 / 2 = 3 - p₁ := by ring
-      have h2m : 5 / 2 - (p₂ + -1) + 1 / 2 = 4 - p₂ := by ring
-      have h4 : 2 - (p₁ + p₂ - 2) = -(p₁ + p₂ - 4) := by ring
-      simp only [h1m, h1m', h3, h2m, h4]
-      field_simp [ht1, ht3, hp1, hp2p]
-      ring
+  · have hred := dispersion_V2_01 p₁ p₂ ht4 ht3 ht2 ht1 ht0 hp1 hp2 hp2p
     simp only [flip2, phaseI]
     linear_combination I * hred
-  · -- (1, 0)
-    have hred :
-        AB_rat_real .j1 (-1) p₁ p₂ 0 0 1 0 +
-          p₁ * AB_rat_real .jz (-1) p₁ p₂ (-1) 0 0 0 -
-          p₂ * AB_rat_real .jz (-1) p₁ p₂ 0 (-1) 1 1 = 0 := by
-      simp only [AB_rat_real, bra_shift, ket_shift_real, trigSign, F_model_real, epsCh,
-        B1, I0_num, Ic2_num, Ic4_num, Is4_num,
-        Int.cast_zero, Int.cast_neg, Int.cast_one, add_zero, zero_add, ↓reduceIte,
-        Fin.isValue, Fin.reduceEq]
-      have h1m : p₁ + -1 + p₂ - 5 / 2 + 1 / 2 = p₁ + p₂ - 3 := by ring
-      have h1m' : p₁ + (p₂ + -1) - 5 / 2 + 1 / 2 = p₁ + p₂ - 3 := by ring
-      have h2 : 5 / 2 - p₂ + 1 / 2 = 3 - p₂ := by ring
-      have h3m : 5 / 2 - (p₁ + -1) + 1 / 2 = 4 - p₁ := by ring
-      have h4 : 2 - (p₁ + p₂ - 2) = -(p₁ + p₂ - 4) := by ring
-      simp only [h1m, h1m', h2, h3m, h4]
-      field_simp [ht1, ht3, hp2, hp1p]
-      ring
+  · have hred := dispersion_V2_10 p₁ p₂ ht4 ht3 ht2 ht1 ht0 hp1 hp2 hp1p
     simp only [flip2, phaseI]
     linear_combination I * hred
   · simp [AB_rat_real, bra_shift, ket_shift_real, trigSign, F_model_real, epsCh, flip2]
 
-/-- **Theorem 4D — Spin-2 `(T1)` Dispersion Identity (all 4 parities):**
-    `(1 - D²)(A_sz - B_sz) + 2 D(A_sz1 - B_sz1) ≡ 0`. -/
-theorem dispersion_T1 (p₁ p₂ : ℂ) (s₁ s₂ : Fin 2)
-    (ht1 : p₁ + p₂ - 3 ≠ 0) (ht2 : p₁ + p₂ - 2 ≠ 0)
-    (ht3 : p₁ + p₂ - 4 ≠ 0) (ht4 : p₁ + p₂ - 5 ≠ 0)
-    (hp1 : 3 - p₁ ≠ 0) (hp2 : 3 - p₂ ≠ 0)
-    (hp1p : 4 - p₁ ≠ 0) (hp2p : 4 - p₂ ≠ 0)
-    (hp1pp : 5 - p₁ ≠ 0) (hp2pp : 5 - p₂ ≠ 0) :
-    AB_rat .sz (-1) p₁ p₂ 0 0 s₁ s₂ +
-      p₁ * (p₁ - 1) * AB_rat .sz (-1) p₁ p₂ (-2) 0 s₁ s₂ +
-      2 * p₁ * p₂ * AB_rat .sz (-1) p₁ p₂ (-1) (-1) (flip2 s₁) (flip2 s₂) +
-      p₂ * (p₂ - 1) * AB_rat .sz (-1) p₁ p₂ 0 (-2) s₁ s₂ -
-      2 * I * p₁ * AB_rat .sz1 (-1) p₁ p₂ (-1) 0 (flip2 s₁) s₂ -
-      2 * I * p₂ * AB_rat .sz1 (-1) p₁ p₂ 0 (-1) s₁ (flip2 s₂) = 0 := by
-  rw [AB_rat_eq_phase_mul_real, AB_rat_eq_phase_mul_real, AB_rat_eq_phase_mul_real,
-      AB_rat_eq_phase_mul_real, AB_rat_eq_phase_mul_real, AB_rat_eq_phase_mul_real]
-  fin_cases s₁ <;> fin_cases s₂ <;> simp only [Fin.zero_eta, Fin.mk_one]
-  · -- (0, 0)
-    have hred :
-        AB_rat_real .sz (-1) p₁ p₂ 0 0 0 0 +
-          p₁ * (p₁ - 1) * AB_rat_real .sz (-1) p₁ p₂ (-2) 0 0 0 -
-          2 * p₁ * p₂ * AB_rat_real .sz (-1) p₁ p₂ (-1) (-1) 1 1 +
-          p₂ * (p₂ - 1) * AB_rat_real .sz (-1) p₁ p₂ 0 (-2) 0 0 +
-          2 * p₁ * AB_rat_real .sz1 (-1) p₁ p₂ (-1) 0 1 0 +
-          2 * p₂ * AB_rat_real .sz1 (-1) p₁ p₂ 0 (-1) 0 1 = 0 := by
-      simp only [AB_rat_real, int_neg1_add_neg1, bra_shift, ket_shift_real, trigSign, F_model_real,
-        epsCh, B1, I0_num, Ic2_num, Ic4_num, Is4_num,
-        Int.cast_zero, Int.cast_neg, Int.cast_one, Int.cast_ofNat,
-        add_zero, zero_add, ↓reduceIte, Fin.isValue, Fin.reduceEq]
-      have h1 : p₁ + p₂ - 5 / 2 + 1 / 2 = p₁ + p₂ - 2 := by ring
-      have h1mm1 : p₁ + -2 + p₂ - 5 / 2 + 1 / 2 = p₁ + p₂ - 4 := by ring
-      have h1mm2 : p₁ + -1 + (p₂ + -1) - 5 / 2 + 1 / 2 = p₁ + p₂ - 4 := by ring
-      have h1mm3 : p₁ + (p₂ + -2) - 5 / 2 + 1 / 2 = p₁ + p₂ - 4 := by ring
-      have h2 : 5 / 2 - p₂ + 1 / 2 = 3 - p₂ := by ring
-      have h3 : 5 / 2 - p₁ + 1 / 2 = 3 - p₁ := by ring
-      have h2mm : 5 / 2 - (p₂ + -2) + 1 / 2 = 5 - p₂ := by ring
-      have h3mm : 5 / 2 - (p₁ + -2) + 1 / 2 = 5 - p₁ := by ring
-      have h4 : 1 - (p₁ + p₂ - 2) = -(p₁ + p₂ - 3) := by ring
-      have h5 : p₁ + p₂ - 2 - 1 = p₁ + p₂ - 3 := by ring
-      have h6 : 3 - (p₁ + p₂ - 2) = -(p₁ + p₂ - 5) := by ring
-      simp only [h1, h1mm1, h1mm2, h1mm3, h2, h3, h2mm, h3mm, h4, h5, h6]
-      field_simp [ht1, ht2, ht3, ht4, hp1, hp2, hp1pp, hp2pp]
-      ring
-    simp only [flip2, phaseI]
-    linear_combination hred -
-      (2 * p₁ * AB_rat_real .sz1 (-1) p₁ p₂ (-1) 0 1 0 +
-       2 * p₂ * AB_rat_real .sz1 (-1) p₁ p₂ 0 (-1) 0 1) * I_sq
-  · simp [AB_rat_real, bra_shift, ket_shift_real, trigSign, F_model_real, epsCh, flip2]
-  · simp [AB_rat_real, bra_shift, ket_shift_real, trigSign, F_model_real, epsCh, flip2]
-  · -- (1, 1)
-    have hred :
-        -AB_rat_real .sz (-1) p₁ p₂ 0 0 1 1 -
-          p₁ * (p₁ - 1) * AB_rat_real .sz (-1) p₁ p₂ (-2) 0 1 1 +
-          2 * p₁ * p₂ * AB_rat_real .sz (-1) p₁ p₂ (-1) (-1) 0 0 -
-          p₂ * (p₂ - 1) * AB_rat_real .sz (-1) p₁ p₂ 0 (-2) 1 1 +
-          2 * p₁ * AB_rat_real .sz1 (-1) p₁ p₂ (-1) 0 0 1 +
-          2 * p₂ * AB_rat_real .sz1 (-1) p₁ p₂ 0 (-1) 1 0 = 0 := by
-      simp only [AB_rat_real, int_neg1_add_neg1, bra_shift, ket_shift_real, trigSign, F_model_real,
-        epsCh, B1, I0_num, Ic2_num, Ic4_num, Is4_num,
-        Int.cast_zero, Int.cast_neg, Int.cast_one, Int.cast_ofNat,
-        add_zero, zero_add, ↓reduceIte, Fin.isValue, Fin.reduceEq]
-      have h1 : p₁ + p₂ - 5 / 2 + 1 / 2 = p₁ + p₂ - 2 := by ring
-      have h1mm1 : p₁ + -2 + p₂ - 5 / 2 + 1 / 2 = p₁ + p₂ - 4 := by ring
-      have h1mm2 : p₁ + -1 + (p₂ + -1) - 5 / 2 + 1 / 2 = p₁ + p₂ - 4 := by ring
-      have h1mm3 : p₁ + (p₂ + -2) - 5 / 2 + 1 / 2 = p₁ + p₂ - 4 := by ring
-      have h2m : 5 / 2 - (p₂ + -1) + 1 / 2 = 4 - p₂ := by ring
-      have h3m : 5 / 2 - (p₁ + -1) + 1 / 2 = 4 - p₁ := by ring
-      have h4 : 1 - (p₁ + p₂ - 2) = -(p₁ + p₂ - 3) := by ring
-      have h5 : p₁ + p₂ - 2 - 1 = p₁ + p₂ - 3 := by ring
-      have h6 : 3 - (p₁ + p₂ - 2) = -(p₁ + p₂ - 5) := by ring
-      simp only [h1, h1mm1, h1mm2, h1mm3, h2m, h3m, h4, h5, h6]
-      field_simp [ht1, ht2, ht3, ht4, hp1p, hp2p]
-      ring
-    simp only [flip2, phaseI]
-    linear_combination hred -
-      (2 * p₁ * AB_rat_real .sz1 (-1) p₁ p₂ (-1) 0 0 1 +
-       2 * p₂ * AB_rat_real .sz1 (-1) p₁ p₂ 0 (-1) 1 0) * I_sq
-
-/-- **Theorem 4E — Spin-2 `(T2)` Dispersion Identity (all 4 parities):**
-    `(1 - D²)(A_sz1 + B_sz1) - 2 D(A_sz + B_sz) ≡ 0`. -/
-theorem dispersion_T2 (p₁ p₂ : ℂ) (s₁ s₂ : Fin 2)
-    (ht1 : p₁ + p₂ - 3 ≠ 0) (ht3 : p₁ + p₂ - 4 ≠ 0)
-    (hp1 : 3 - p₁ ≠ 0) (hp2 : 3 - p₂ ≠ 0)
-    (hp1p : 4 - p₁ ≠ 0) (hp2p : 4 - p₂ ≠ 0)
-    (hp1pp : 5 - p₁ ≠ 0) (hp2pp : 5 - p₂ ≠ 0) :
-    AB_rat .sz1 1 p₁ p₂ 0 0 s₁ s₂ +
-      p₁ * (p₁ - 1) * AB_rat .sz1 1 p₁ p₂ (-2) 0 s₁ s₂ +
-      2 * p₁ * p₂ * AB_rat .sz1 1 p₁ p₂ (-1) (-1) (flip2 s₁) (flip2 s₂) +
-      p₂ * (p₂ - 1) * AB_rat .sz1 1 p₁ p₂ 0 (-2) s₁ s₂ +
-      2 * I * p₁ * AB_rat .sz 1 p₁ p₂ (-1) 0 (flip2 s₁) s₂ +
-      2 * I * p₂ * AB_rat .sz 1 p₁ p₂ 0 (-1) s₁ (flip2 s₂) = 0 := by
-  rw [AB_rat_eq_phase_mul_real, AB_rat_eq_phase_mul_real, AB_rat_eq_phase_mul_real,
-      AB_rat_eq_phase_mul_real, AB_rat_eq_phase_mul_real, AB_rat_eq_phase_mul_real]
-  fin_cases s₁ <;> fin_cases s₂ <;> simp only [Fin.zero_eta, Fin.mk_one]
-  · simp [AB_rat_real, bra_shift, ket_shift_real, trigSign, F_model_real, epsCh, flip2]
-  · -- (0, 1)
-    have hred :
-        AB_rat_real .sz1 1 p₁ p₂ 0 0 0 1 +
-          p₁ * (p₁ - 1) * AB_rat_real .sz1 1 p₁ p₂ (-2) 0 0 1 +
-          2 * p₁ * p₂ * AB_rat_real .sz1 1 p₁ p₂ (-1) (-1) 1 0 +
-          p₂ * (p₂ - 1) * AB_rat_real .sz1 1 p₁ p₂ 0 (-2) 0 1 -
-          2 * p₁ * AB_rat_real .sz 1 p₁ p₂ (-1) 0 1 1 +
-          2 * p₂ * AB_rat_real .sz 1 p₁ p₂ 0 (-1) 0 0 = 0 := by
-      simp only [AB_rat_real, int_neg1_add_neg1, bra_shift, ket_shift_real, trigSign, F_model_real,
-        epsCh, B1, I0_num, Ic2_num, Ic4_num, Is4_num,
-        Int.cast_zero, Int.cast_neg, Int.cast_one, Int.cast_ofNat,
-        add_zero, zero_add, ↓reduceIte, Fin.isValue, Fin.reduceEq]
-      have h1m : p₁ + -1 + p₂ - 5 / 2 + 1 / 2 = p₁ + p₂ - 3 := by ring
-      have h1m' : p₁ + (p₂ + -1) - 5 / 2 + 1 / 2 = p₁ + p₂ - 3 := by ring
-      have h3 : 5 / 2 - p₁ + 1 / 2 = 3 - p₁ := by ring
-      have h2m : 5 / 2 - (p₂ + -1) + 1 / 2 = 4 - p₂ := by ring
-      have h3mm : 5 / 2 - (p₁ + -2) + 1 / 2 = 5 - p₁ := by ring
-      have h4 : 2 - (p₁ + p₂ - 2) = -(p₁ + p₂ - 4) := by ring
-      have h5 : p₁ + p₂ - 2 - 1 = p₁ + p₂ - 3 := by ring
-      have h6 : p₁ + p₂ - 2 - 2 = p₁ + p₂ - 4 := by ring
-      simp only [h1m, h1m', h3, h2m, h3mm, h4, h5, h6]
-      field_simp [ht1, ht3, hp1, hp2p, hp1pp]
-      ring
-    simp only [flip2, phaseI]
-    linear_combination I * hred
-  · -- (1, 0)
-    have hred :
-        AB_rat_real .sz1 1 p₁ p₂ 0 0 1 0 +
-          p₁ * (p₁ - 1) * AB_rat_real .sz1 1 p₁ p₂ (-2) 0 1 0 +
-          2 * p₁ * p₂ * AB_rat_real .sz1 1 p₁ p₂ (-1) (-1) 0 1 +
-          p₂ * (p₂ - 1) * AB_rat_real .sz1 1 p₁ p₂ 0 (-2) 1 0 +
-          2 * p₁ * AB_rat_real .sz 1 p₁ p₂ (-1) 0 0 0 -
-          2 * p₂ * AB_rat_real .sz 1 p₁ p₂ 0 (-1) 1 1 = 0 := by
-      simp only [AB_rat_real, int_neg1_add_neg1, bra_shift, ket_shift_real, trigSign, F_model_real,
-        epsCh, B1, I0_num, Ic2_num, Ic4_num, Is4_num,
-        Int.cast_zero, Int.cast_neg, Int.cast_one, Int.cast_ofNat,
-        add_zero, zero_add, ↓reduceIte, Fin.isValue, Fin.reduceEq]
-      have h1m : p₁ + -1 + p₂ - 5 / 2 + 1 / 2 = p₁ + p₂ - 3 := by ring
-      have h1m' : p₁ + (p₂ + -1) - 5 / 2 + 1 / 2 = p₁ + p₂ - 3 := by ring
-      have h2 : 5 / 2 - p₂ + 1 / 2 = 3 - p₂ := by ring
-      have h3m : 5 / 2 - (p₁ + -1) + 1 / 2 = 4 - p₁ := by ring
-      have h2mm : 5 / 2 - (p₂ + -2) + 1 / 2 = 5 - p₂ := by ring
-      have h4 : 2 - (p₁ + p₂ - 2) = -(p₁ + p₂ - 4) := by ring
-      have h5 : p₁ + p₂ - 2 - 1 = p₁ + p₂ - 3 := by ring
-      have h6 : p₁ + p₂ - 2 - 2 = p₁ + p₂ - 4 := by ring
-      simp only [h1m, h1m', h2, h3m, h2mm, h4, h5, h6]
-      field_simp [ht1, ht3, hp2, hp1p, hp2pp]
-      ring
-    simp only [flip2, phaseI]
-    linear_combination I * hred
-  · simp [AB_rat_real, bra_shift, ket_shift_real, trigSign, F_model_real, epsCh, flip2]
-
-/-! ### 5. Exact Algebraic Equivalence of Reduced `(V1,V2)/(T1,T2)` to Full Unreduced Equations -/
+/-! ### 9. Exact Algebraic Equivalence of Reduced `(V1, V2)` to Full Unreduced `D:two-horizon` -/
 
 theorem reduced_V_implies_unreduced {Mo w Ajz Bjz Aj1 Bj1 : ℂ}
     (hV1 : Mo * (Ajz + Bjz) + w * (Aj1 + Bj1) = 0)

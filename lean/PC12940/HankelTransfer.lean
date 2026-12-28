@@ -197,4 +197,122 @@ theorem schwarz_pick_half_bound {M : ℝ}
   rw [hnorm_half]
   nlinarith
 
+/-! ### Generalized Inner Blaschke Basis `ϕ₀, ϕ₁, ϕ₂, ϕ₃` in `H^∞(ℂ₊)` -/
+
+/-- Generalized inner Blaschke factor `B_α(ω) = (ω - iα) / (ω + iα)` for `α > 0`. -/
+def blaschkeN (α : ℝ) (ω : ℂ) : ℂ := (ω - (α : ℂ) * I) / (ω + (α : ℂ) * I)
+
+theorem blaschkeN_half_eq (ω : ℂ) : blaschkeN (1 / 2) ω = blaschke ω := by
+  unfold blaschkeN blaschke
+  push_cast
+  rfl
+
+theorem blaschkeN_at_alpha_I (α : ℝ) : blaschkeN α ((α : ℂ) * I) = 0 := by
+  unfold blaschkeN
+  simp
+
+theorem blaschkeN_den_ne_zero_on_real {α : ℝ} (hα : 0 < α) (ω : ℝ) :
+    (ω : ℂ) + (α : ℂ) * I ≠ 0 := by
+  intro h0
+  have him := congr_arg Complex.im h0
+  simp at him
+  linarith
+
+theorem blaschkeN_den_ne_zero_of_im_nonneg {α : ℝ} (hα : 0 < α) {ω : ℂ} (hω : 0 ≤ ω.im) :
+    ω + (α : ℂ) * I ≠ 0 := by
+  intro h0
+  have him := congr_arg Complex.im h0
+  simp at him
+  linarith
+
+/-- `B_α(ω)` is inner: `‖B_α(ω)‖ = 1` for every `ω ∈ ℝ` and `α > 0`. -/
+theorem blaschkeN_norm_on_real {α : ℝ} (hα : 0 < α) (ω : ℝ) :
+    ‖blaschkeN α (ω : ℂ)‖ = 1 := by
+  unfold blaschkeN
+  rw [norm_div]
+  have hconj : starRingEnd ℂ ((ω : ℂ) + (α : ℂ) * I) = (ω : ℂ) - (α : ℂ) * I := by
+    simp [sub_eq_add_neg]
+  have hnorm_eq : ‖(ω : ℂ) - (α : ℂ) * I‖ = ‖(ω : ℂ) + (α : ℂ) * I‖ := by
+    rw [← hconj, Complex.norm_conj]
+  have hne : ‖(ω : ℂ) + (α : ℂ) * I‖ ≠ 0 := norm_ne_zero_iff.mpr (blaschkeN_den_ne_zero_on_real hα ω)
+  rw [hnorm_eq, div_self hne]
+
+/-- `B_α(ω)` obeys `‖B_α(ω)‖ ≤ 1` throughout the closed upper half-plane `Im(ω) ≥ 0`. -/
+theorem blaschkeN_norm_le_one_of_im_nonneg {α : ℝ} (hα : 0 < α) {ω : ℂ} (hω : 0 ≤ ω.im) :
+    ‖blaschkeN α ω‖ ≤ 1 := by
+  unfold blaschkeN
+  have hden_ne : ω + (α : ℂ) * I ≠ 0 := blaschkeN_den_ne_zero_of_im_nonneg hα hω
+  rw [norm_div, div_le_one (norm_pos_iff.mpr hden_ne)]
+  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)]
+  rw [Complex.sq_norm, Complex.sq_norm, Complex.normSq_apply, Complex.normSq_apply]
+  simp
+  nlinarith
+
+/-- On `ℝ`, `star (B_α(ω)) = (ω + iα) / (ω - iα)`. -/
+theorem blaschkeN_conj_on_real (α ω : ℝ) :
+    starRingEnd ℂ (blaschkeN α (ω : ℂ)) = ((ω : ℂ) + (α : ℂ) * I) / ((ω : ℂ) - (α : ℂ) * I) := by
+  unfold blaschkeN
+  simp [sub_eq_add_neg]
+
+/-- On `ℝ`, `star (B_α(ω)) * B_α(ω) = 1`. -/
+theorem blaschkeN_conj_mul_self_on_real {α : ℝ} (hα : 0 < α) (ω : ℝ) :
+    starRingEnd ℂ (blaschkeN α (ω : ℂ)) * blaschkeN α (ω : ℂ) = 1 := by
+  rw [blaschkeN_conj_on_real]
+  unfold blaschkeN
+  have hp : (ω : ℂ) + (α : ℂ) * I ≠ 0 := blaschkeN_den_ne_zero_on_real hα ω
+  have hm : (ω : ℂ) - (α : ℂ) * I ≠ 0 := by
+    intro h0
+    have him := congr_arg Complex.im h0
+    simp at him
+    linarith
+  field_simp [hp, hm]
+
+/-- At imaginary points `ω = i u`, `B_α(i u) = (u - α) / (u + α)`. -/
+theorem blaschkeN_I_mul (α : ℝ) (u : ℂ) (hu : u + (α : ℂ) ≠ 0) :
+    blaschkeN α (I * u) = (u - (α : ℂ)) / (u + (α : ℂ)) := by
+  unfold blaschkeN
+  have hden : I * u + (α : ℂ) * I ≠ 0 := by
+    have : I * u + (α : ℂ) * I = I * (u + (α : ℂ)) := by ring
+    rw [this]
+    exact mul_ne_zero I_ne_zero hu
+  rw [div_eq_div_iff hden hu]
+  ring
+
+/-- The inner Blaschke basis `ϕ₀ = 1`, `ϕ₁ = B_{1/2}`, `ϕ₂ = B_{1/2} B_{3/2}`, `ϕ₃ = B_{1/2} B_{3/2} B_{5/2}`. -/
+def phi0 (_ : ℂ) : ℂ := 1
+def phi1 (ω : ℂ) : ℂ := blaschkeN (1 / 2) ω
+def phi2 (ω : ℂ) : ℂ := blaschkeN (1 / 2) ω * blaschkeN (3 / 2) ω
+def phi3 (ω : ℂ) : ℂ := blaschkeN (1 / 2) ω * blaschkeN (3 / 2) ω * blaschkeN (5 / 2) ω
+
+theorem phi1_at_half_I : phi1 ((1 / 2 : ℂ) * I) = 0 := by
+  unfold phi1
+  simpa using blaschkeN_at_alpha_I (1 / 2)
+
+theorem phi2_at_half_I : phi2 ((1 / 2 : ℂ) * I) = 0 := by
+  unfold phi2
+  rw [show blaschkeN (1 / 2) ((1 / 2 : ℂ) * I) = 0 from phi1_at_half_I, zero_mul]
+
+theorem phi3_at_half_I : phi3 ((1 / 2 : ℂ) * I) = 0 := by
+  unfold phi3
+  rw [show blaschkeN (1 / 2) ((1 / 2 : ℂ) * I) = 0 from phi1_at_half_I, zero_mul, zero_mul]
+
+theorem phi_norm_le_one_of_im_nonneg {ω : ℂ} (hω : 0 ≤ ω.im) :
+    ‖phi0 ω‖ ≤ 1 ∧ ‖phi1 ω‖ ≤ 1 ∧ ‖phi2 ω‖ ≤ 1 ∧ ‖phi3 ω‖ ≤ 1 := by
+  have h1 : ‖blaschkeN (1 / 2) ω‖ ≤ 1 := blaschkeN_norm_le_one_of_im_nonneg (by norm_num) hω
+  have h2 : ‖blaschkeN (3 / 2) ω‖ ≤ 1 := blaschkeN_norm_le_one_of_im_nonneg (by norm_num) hω
+  have h3 : ‖blaschkeN (5 / 2) ω‖ ≤ 1 := blaschkeN_norm_le_one_of_im_nonneg (by norm_num) hω
+  refine ⟨by simp [phi0], h1, ?_, ?_⟩
+  · unfold phi2; rw [norm_mul]
+    calc ‖blaschkeN (1 / 2) ω‖ * ‖blaschkeN (3 / 2) ω‖ ≤ 1 * 1 :=
+          mul_le_mul h1 h2 (norm_nonneg _) zero_le_one
+      _ = 1 := one_mul 1
+  · unfold phi3; rw [norm_mul, norm_mul]
+    have h12 : ‖blaschkeN (1 / 2) ω‖ * ‖blaschkeN (3 / 2) ω‖ ≤ 1 := by
+      calc ‖blaschkeN (1 / 2) ω‖ * ‖blaschkeN (3 / 2) ω‖ ≤ 1 * 1 :=
+            mul_le_mul h1 h2 (norm_nonneg _) zero_le_one
+        _ = 1 := one_mul 1
+    calc ‖blaschkeN (1 / 2) ω‖ * ‖blaschkeN (3 / 2) ω‖ * ‖blaschkeN (5 / 2) ω‖ ≤ 1 * 1 :=
+          mul_le_mul h12 h3 (norm_nonneg _) zero_le_one
+      _ = 1 := one_mul 1
+
 end PC12940
