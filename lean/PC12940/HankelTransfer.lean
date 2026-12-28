@@ -1,0 +1,200 @@
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Analysis.Complex.Basic
+import Mathlib.Analysis.InnerProductSpace.Basic
+
+/-!
+# 2+1D Hankel Transfer, Exact Exterior Tail, 3D vs 4D Plateau Scaling, and Blaschke Factor
+
+We formalize:
+1. The exact 2+1D spherical Bessel (`ν = 3/2`) to cosine (`ν = -1/2`) kernel identity:
+   `sin(M v) / (M v) - cos(M v) = (1/v) ∫₀^v cos(M r) dr - cos(M v)`.
+2. The exact 2+1D transfer operator `T(F)(v) = (1/v) ∫₀^v F(r) dr - F(v)` and its
+   exact `v⁻¹` exterior tail for `v > R` when `supp F ⊆ [0, R]`.
+3. The exact dimensional contrast in the Section 4 plateau integral:
+   - 4D: `∫₁^L λ² · (λ⁻²)² · λ dλ = log L` (logarithmic, bulk-dominated),
+   - 3D: `∫₁^L λ² · (λ⁻¹)² dλ = L - 1` (linear, upper-edge dominated).
+4. The exact inner Blaschke factor `B(ω) = (ω - i/2) / (ω + i/2)`:
+   unit modulus on `ℝ`, `‖B(ω)‖ ≤ 1` on `Im(ω) ≥ 0`, vanishing at `ω = i/2`,
+   exact cancellation of the Hankel pole `((1/2 - iω)/(1/2 + iω)) * B(ω) = -1`,
+   and the sharp Schwarz–Pick half-bound `‖g(i/2)‖ ≤ (1/2) M`.
+-/
+
+noncomputable section
+
+open Real Complex MeasureTheory intervalIntegral
+
+namespace PC12940
+
+/-- Exact kernel identity linking the 2+1D spherical Bessel (`ν = 3/2`) kernel
+    `sin(Mv)/(Mv) - cos(Mv)` to the cosine (`ν = -1/2`) kernel `cos(Mr)`. -/
+theorem spherical_bessel_cosine_identity {M v : ℝ} (hM : M ≠ 0) (hv : v ≠ 0) :
+    Real.sin (M * v) / (M * v) - Real.cos (M * v) =
+      (1 / v) * (∫ r in (0 : ℝ)..v, Real.cos (M * r)) - Real.cos (M * v) := by
+  have hint : ∫ r in (0 : ℝ)..v, Real.cos (M * r) = Real.sin (M * v) / M := by
+    let F : ℝ → ℝ := fun r => Real.sin (M * r) / M
+    have hderiv : ∀ r ∈ Set.uIcc (0 : ℝ) v, HasDerivAt F (Real.cos (M * r)) r := by
+      intro r _
+      have h1 : HasDerivAt (fun x : ℝ => M * x) M r := by
+        simpa using (hasDerivAt_id r).const_mul M
+      have h2 : HasDerivAt (fun x : ℝ => Real.sin (M * x)) (Real.cos (M * r) * M) r :=
+        (Real.hasDerivAt_sin (M * r)).comp r h1
+      have h3 : HasDerivAt F ((Real.cos (M * r) * M) / M) r := h2.div_const M
+      convert h3 using 1
+      field_simp [hM]
+    have hcont : Continuous (fun r : ℝ => Real.cos (M * r)) := by fun_prop
+    rw [integral_eq_sub_of_hasDerivAt hderiv (hcont.intervalIntegrable _ _)]
+    simp [F]
+  rw [hint]
+  field_simp [hM, hv]
+
+/-- The 2+1D Hankel transfer operator `(H_{3/2} C F)(v) = (1/v) ∫₀^v F(r) dr - F(v)`. -/
+def hankelTransfer (F : ℝ → ℝ) (v : ℝ) : ℝ :=
+  (1 / v) * (∫ r in (0 : ℝ)..v, F r) - F v
+
+/-- Exact 2+1D exterior tail: if `F` vanishes on `[R, ∞)`, then for all `v > R`,
+    `(H_{3/2} C F)(v) = (∫₀^R F(r) dr) · v⁻¹`. -/
+theorem hankelTransfer_exterior_tail {F : ℝ → ℝ} {R v : ℝ}
+    (hv : R < v)
+    (hF_int : IntervalIntegrable F volume 0 R)
+    (hsupp : ∀ r, R ≤ r → F r = 0) :
+    hankelTransfer F v = (∫ r in (0 : ℝ)..R, F r) * v⁻¹ := by
+  unfold hankelTransfer
+  have hFv : F v = 0 := hsupp v (le_of_lt hv)
+  have hzero : ∫ r in R..v, F r = 0 := by
+    have hcongr : ∀ r ∈ Set.uIcc R v, F r = 0 := by
+      intro r hr
+      rw [Set.uIcc_of_le (le_of_lt hv)] at hr
+      exact hsupp r hr.1
+    rw [intervalIntegral.integral_congr hcongr, intervalIntegral.integral_zero]
+  have hzero_int : IntervalIntegrable F volume R v := by
+    apply IntervalIntegrable.congr (f := fun _ => (0 : ℝ))
+    · intro r hr
+      rw [Set.uIoc_of_le (le_of_lt hv)] at hr
+      exact (hsupp r (le_of_lt hr.1)).symm
+    · exact intervalIntegral.intervalIntegrable_const
+  rw [← integral_add_adjacent_intervals hF_int hzero_int, hzero, add_zero, hFv, sub_zero]
+  ring
+
+/-- Exact 4D vs 3D plateau bulk-integral contrast on `[1, L]` for `L ≥ 1`:
+    - 4D: `∫₁^L λ² · (λ⁻²)² · λ dλ = log L` (logarithmic bulk),
+    - 3D: `∫₁^L λ² · (λ⁻¹)² dλ = L - 1` (linear, upper-edge dominated). -/
+theorem plateau_integral_4d {L : ℝ} (hL : 1 ≤ L) :
+    ∫ lam in (1 : ℝ)..L, lam ^ 2 * (lam ^ (-2 : ℤ)) ^ 2 * lam = Real.log L := by
+  have hcongr : ∀ lam ∈ Set.uIcc (1 : ℝ) L,
+      lam ^ 2 * (lam ^ (-2 : ℤ)) ^ 2 * lam = lam⁻¹ := by
+    intro lam hlam
+    rw [Set.uIcc_of_le hL] at hlam
+    have hpos : (0 : ℝ) < lam := lt_of_lt_of_le zero_lt_one hlam.1
+    have hne : lam ≠ 0 := ne_of_gt hpos
+    rw [zpow_neg, zpow_ofNat]
+    field_simp [hne]
+  rw [integral_congr hcongr]
+  rw [integral_inv_of_pos zero_lt_one (lt_of_lt_of_le zero_lt_one hL)]
+  simp
+
+theorem plateau_integral_3d {L : ℝ} (hL : 1 ≤ L) :
+    ∫ lam in (1 : ℝ)..L, lam ^ 2 * (lam ^ (-1 : ℤ)) ^ 2 = L - 1 := by
+  have hcongr : ∀ lam ∈ Set.uIcc (1 : ℝ) L,
+      lam ^ 2 * (lam ^ (-1 : ℤ)) ^ 2 = (1 : ℝ) := by
+    intro lam hlam
+    rw [Set.uIcc_of_le hL] at hlam
+    have hne : lam ≠ 0 := ne_of_gt (lt_of_lt_of_le zero_lt_one hlam.1)
+    rw [zpow_neg, zpow_one]
+    field_simp [hne]
+  rw [integral_congr hcongr, intervalIntegral.integral_const, smul_eq_mul, mul_one]
+
+/-- The Mellin transfer multiplier `m(ω) = (1/2 - iω) / (1/2 + iω)` of `H_{3/2} C`. -/
+def mellinTransfer (ω : ℂ) : ℂ := ((1 / 2 : ℂ) - I * ω) / ((1 / 2 : ℂ) + I * ω)
+
+/-- The inner Blaschke factor `B(ω) = (ω - i/2) / (ω + i/2)` in `H^∞(ℂ₊)`. -/
+def blaschke (ω : ℂ) : ℂ := (ω - (1 / 2 : ℂ) * I) / (ω + (1 / 2 : ℂ) * I)
+
+theorem blaschke_at_half_I : blaschke ((1 / 2 : ℂ) * I) = 0 := by
+  unfold blaschke
+  simp
+
+theorem blaschke_at_three_halves_I : blaschke ((3 / 2 : ℂ) * I) = (1 / 2 : ℂ) := by
+  unfold blaschke
+  have hne : (3 / 2 : ℂ) * I + (1 / 2 : ℂ) * I ≠ 0 := by
+    have : (3 / 2 : ℂ) * I + (1 / 2 : ℂ) * I = 2 * I := by ring
+    rw [this]
+    exact mul_ne_zero two_ne_zero I_ne_zero
+  rw [div_eq_iff hne]
+  ring
+
+/-- `B(ω)` is inner: `‖B(ω)‖ = 1` for every real frequency `ω ∈ ℝ`. -/
+theorem blaschke_norm_on_real (ω : ℝ) : ‖blaschke (ω : ℂ)‖ = 1 := by
+  unfold blaschke
+  rw [norm_div]
+  have hconj : starRingEnd ℂ ((ω : ℂ) + (1 / 2 : ℂ) * I) = (ω : ℂ) - (1 / 2 : ℂ) * I := by
+    simp [sub_eq_add_neg, map_ofNat]
+  have hnorm_eq : ‖(ω : ℂ) - (1 / 2 : ℂ) * I‖ = ‖(ω : ℂ) + (1 / 2 : ℂ) * I‖ := by
+    rw [← hconj, Complex.norm_conj]
+  have hne : ‖(ω : ℂ) + (1 / 2 : ℂ) * I‖ ≠ 0 := by
+    rw [norm_ne_zero_iff]
+    intro h0
+    have him := congr_arg Complex.im h0
+    simp at him
+  rw [hnorm_eq, div_self hne]
+
+/-- `B(ω)` is bounded by `1` throughout the closed upper half-plane `Im(ω) ≥ 0`. -/
+theorem blaschke_norm_le_one_of_im_nonneg {ω : ℂ} (hω : 0 ≤ ω.im) :
+    ‖blaschke ω‖ ≤ 1 := by
+  unfold blaschke
+  have hden_ne : ω + (1 / 2 : ℂ) * I ≠ 0 := by
+    intro h0
+    have him := congr_arg Complex.im h0
+    simp at him
+    linarith
+  rw [norm_div, div_le_one (norm_pos_iff.mpr hden_ne)]
+  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)]
+  rw [Complex.sq_norm, Complex.sq_norm, Complex.normSq_apply, Complex.normSq_apply]
+  simp
+  nlinarith
+
+/-- Exact pole cancellation: `mellinTransfer(ω) * blaschke(ω) = -1` away from `ω = ±i/2`. -/
+theorem mellinTransfer_mul_blaschke {ω : ℂ}
+    (h1 : (1 / 2 : ℂ) + I * ω ≠ 0) (h2 : ω + (1 / 2 : ℂ) * I ≠ 0) :
+    mellinTransfer ω * blaschke ω = -1 := by
+  unfold mellinTransfer blaschke
+  rw [div_mul_div_comm, div_eq_iff (mul_ne_zero h1 h2)]
+  have hI2 : I ^ 2 = -1 := I_sq
+  linear_combination ((1 / 2 : ℂ) * ω + (1 / 2 : ℂ) * ω) * hI2
+
+/-- At imaginary points `ω = i u`, `blaschke (I * u) = (u - 1/2) / (u + 1/2)`. -/
+theorem blaschke_I_mul (u : ℂ) (hu : u + 1 / 2 ≠ 0) :
+    blaschke (I * u) = (u - 1 / 2) / (u + 1 / 2) := by
+  unfold blaschke
+  have hden : I * u + (1 / 2 : ℂ) * I ≠ 0 := by
+    have : I * u + (1 / 2 : ℂ) * I = I * (u + 1 / 2) := by ring
+    rw [this]
+    exact mul_ne_zero I_ne_zero hu
+  rw [div_eq_div_iff hden hu]
+  ring
+
+/-- Sharp Schwarz–Pick bound from the `(V1)` identity `⟨M_jz(3i/2), d_l⟩ = 0`:
+    any Blaschke-factored `g(ω) = ((ω - 3i/2)/(ω + 3i/2)) h(ω)` with `‖h(i/2)‖ ≤ M`
+    satisfies `‖g(i/2)‖ ≤ (1/2) M`. -/
+theorem schwarz_pick_half_bound {M : ℝ}
+    {g h : ℂ → ℂ}
+    (hfac : ∀ ω, ω + (3 / 2 : ℂ) * I ≠ 0 → g ω = ((ω - (3 / 2 : ℂ) * I) / (ω + (3 / 2 : ℂ) * I)) * h ω)
+    (hh : ‖h ((1 / 2 : ℂ) * I)‖ ≤ M) :
+    ‖g ((1 / 2 : ℂ) * I)‖ ≤ (1 / 2) * M := by
+  have hne : (1 / 2 : ℂ) * I + (3 / 2 : ℂ) * I ≠ 0 := by
+    have : (1 / 2 : ℂ) * I + (3 / 2 : ℂ) * I = 2 * I := by ring
+    rw [this]
+    exact mul_ne_zero two_ne_zero I_ne_zero
+  rw [hfac _ hne, norm_mul]
+  have hratio : ((1 / 2 : ℂ) * I - (3 / 2 : ℂ) * I) / ((1 / 2 : ℂ) * I + (3 / 2 : ℂ) * I) = (-1 / 2 : ℂ) := by
+    rw [div_eq_iff hne]
+    ring
+  rw [hratio]
+  have hnorm_half : ‖(-1 / 2 : ℂ)‖ = (1 / 2 : ℝ) := by
+    have : (-1 / 2 : ℂ) = ((-1 / 2 : ℝ) : ℂ) := by push_cast; ring
+    rw [this, Complex.norm_real, Real.norm_eq_abs]
+    norm_num
+  rw [hnorm_half]
+  nlinarith
+
+end PC12940

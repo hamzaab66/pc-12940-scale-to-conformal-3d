@@ -1,0 +1,8 @@
+# Ignore downloaded third-party reference papers, scratch scripts, local drafts, and Lean build artifacts
+refs/
+scripts/
+draft_issue.md
+lean/.lake/
+__pycache__/
+*.pyc
+.DS_Store
