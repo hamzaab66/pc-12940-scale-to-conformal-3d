@@ -346,8 +346,16 @@ def verify_counterexample():
                 exp_v = targets[a] if a == b else 0.0
                 max_iso_err = max(max_iso_err, abs(total_ip(ch_vec(a, w), ch_vec(b, w)) - exp_v))
     dl2 = total_ip(ch_vec("l", 0.5j), ch_vec("l", 0.5j))
+    # Verify Theorem 3 boundary identities and coupled ball-valued Schwarz-Pick bound on the v2 model:
+    t3_jz_dl = total_ip(ch_vec("jz", 1.5j), ch_vec("l", 0.5j))
+    t3_dl_sz = total_ip(ch_vec("l", 0.5j), ch_vec("sz", 1.5j))
+    # M_1^+ on d_l = -2 e_0: (1/4)*(I0(1)+Ic4(1)) + (1/4)*(I0(1)-Ic4(1)) + 2*(1/4)*I0(1) = I0(1) = 2/pi -> 4*(2/pi) = 8/pi
+    t3_rhs = -(PI / 4.0) * (4.0 * (2.0 / PI))
+    coupled_lhs = dl2.real * (4.0 / targets["jz"] + 1.0 / targets["l"] + 1.0 / (4.0 * targets["sz"]))
     print(f"  [3B] Exact 25-pair isometry & orthogonality on R: max err = {max_iso_err:.3e}, ||d_l||^2 = {dl2.real:.1f} > 0")
+    print(f"       Thm 3 checks: <M_jz(3i/2)|d_l>={abs(t3_jz_dl):.1e}, <d_l|M_sz(3i/2)>-(-(pi/4)<d_l|M1+|d_l>)={abs(t3_dl_sz - t3_rhs):.1e}, coupled SP={coupled_lhs:.6f} <= 1")
     assert max_iso_err < 1e-10 and abs(dl2 - 4.0) < 1e-14
+    assert abs(t3_jz_dl) < 1e-14 and abs(t3_dl_sz - t3_rhs) < 1e-14 and coupled_lhs < 1.0
 
     # 3C. Exact Q(p1, p2) algebraic check of ALL 12 Mellin equations ((l), (V1), (V2) x 4 parities)
     #     computed DIRECTLY from the 4-fiber Gram blocks (Gp_e, Gm_e, Gp_o, Gm_o, Gs)!

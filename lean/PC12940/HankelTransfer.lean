@@ -17,7 +17,7 @@ We formalize:
 4. The exact inner Blaschke factor `B(ω) = (ω - i/2) / (ω + i/2)`:
    unit modulus on `ℝ`, `‖B(ω)‖ ≤ 1` on `Im(ω) ≥ 0`, vanishing at `ω = i/2`,
    exact cancellation of the Hankel pole `((1/2 - iω)/(1/2 + iω)) * B(ω) = -1`,
-   and the sharp Schwarz–Pick half-bound `‖g(i/2)‖ ≤ (1/2) M`.
+   and the univariate and coupled 3-channel ball-valued Schwarz–Pick bounds.
 -/
 
 noncomputable section
@@ -173,7 +173,7 @@ theorem blaschke_I_mul (u : ℂ) (hu : u + 1 / 2 ≠ 0) :
   rw [div_eq_div_iff hden hu]
   ring
 
-/-- Sharp Schwarz–Pick bound from the `(V1)` identity `⟨M_jz(3i/2), d_l⟩ = 0`:
+/-- Univariate Schwarz–Pick bound from the `(V1)` identity `⟨M_jz(3i/2), d_l⟩ = 0`:
     any Blaschke-factored `g(ω) = ((ω - 3i/2)/(ω + 3i/2)) h(ω)` with `‖h(i/2)‖ ≤ M`
     satisfies `‖g(i/2)‖ ≤ (1/2) M`. -/
 theorem schwarz_pick_half_bound {M : ℝ}
@@ -195,6 +195,62 @@ theorem schwarz_pick_half_bound {M : ℝ}
     rw [this, Complex.norm_real, Real.norm_eq_abs]
     norm_num
   rw [hnorm_half]
+  nlinarith
+
+/-- Coupled 3-channel ball-valued Schwarz–Pick bound under `(H4)` mutual orthogonality,
+    `d_{jz} = -d_l`, `d_{sz} = -d_l / 2`, and `⟨M_{jz}(3i/2), d_l⟩ = 0`:
+    if `F₂(ω) = ((ω - 3i/2)/(ω + 3i/2)) h₂(ω)` and the ball-valued bound
+    `‖F₁(i/2)‖² + ‖h₂(i/2)‖² + ‖F₃(i/2)‖² ≤ 1` holds with
+    `‖F₁(i/2)‖ = d / L`, `‖F₂(i/2)‖ = d / J`, `‖F₃(i/2)‖ = d / (2 S)` (`L, J, S > 0`),
+    then `d² * (4 / J² + 1 / L² + 1 / (4 S²)) ≤ 1`, and in particular the univariate
+    bound `d ≤ J / 2` is strictly unattained whenever `d > 0`. -/
+theorem schwarz_pick_coupled_bound {d L J S : ℝ}
+    (hd : 0 ≤ d) (hL : 0 < L) (hJ : 0 < J) (hS : 0 < S)
+    {F₁ F₂ h₂ F₃ : ℂ → ℂ}
+    (hfac : ∀ ω, ω + (3 / 2 : ℂ) * I ≠ 0 →
+      F₂ ω = ((ω - (3 / 2 : ℂ) * I) / (ω + (3 / 2 : ℂ) * I)) * h₂ ω)
+    (hball : ‖F₁ ((1 / 2 : ℂ) * I)‖ ^ 2 + ‖h₂ ((1 / 2 : ℂ) * I)‖ ^ 2 + ‖F₃ ((1 / 2 : ℂ) * I)‖ ^ 2 ≤ 1)
+    (hv1 : ‖F₁ ((1 / 2 : ℂ) * I)‖ = d / L)
+    (hv2 : ‖F₂ ((1 / 2 : ℂ) * I)‖ = d / J)
+    (hv3 : ‖F₃ ((1 / 2 : ℂ) * I)‖ = d / (2 * S)) :
+    d ^ 2 * (4 / J ^ 2 + 1 / L ^ 2 + 1 / (4 * S ^ 2)) ≤ 1 ∧
+    (0 < d → d < J / 2) := by
+  have hne : (1 / 2 : ℂ) * I + (3 / 2 : ℂ) * I ≠ 0 := by
+    have : (1 / 2 : ℂ) * I + (3 / 2 : ℂ) * I = 2 * I := by ring
+    rw [this]
+    exact mul_ne_zero two_ne_zero I_ne_zero
+  have hratio : ((1 / 2 : ℂ) * I - (3 / 2 : ℂ) * I) / ((1 / 2 : ℂ) * I + (3 / 2 : ℂ) * I) = (-1 / 2 : ℂ) := by
+    rw [div_eq_iff hne]
+    ring
+  have hnorm_half : ‖(-1 / 2 : ℂ)‖ = (1 / 2 : ℝ) := by
+    have : (-1 / 2 : ℂ) = ((-1 / 2 : ℝ) : ℂ) := by push_cast; ring
+    rw [this, Complex.norm_real, Real.norm_eq_abs]
+    norm_num
+  have hh2 : ‖h₂ ((1 / 2 : ℂ) * I)‖ = 2 * (d / J) := by
+    have h1 := congr_arg norm (hfac ((1 / 2 : ℂ) * I) hne)
+    rw [norm_mul, hratio, hnorm_half, hv2] at h1
+    linarith
+  have hcoupled : d ^ 2 * (4 / J ^ 2 + 1 / L ^ 2 + 1 / (4 * S ^ 2)) ≤ 1 := by
+    rw [hv1, hh2, hv3] at hball
+    have hrew : (d / L) ^ 2 + (2 * (d / J)) ^ 2 + (d / (2 * S)) ^ 2 =
+        d ^ 2 * (4 / J ^ 2 + 1 / L ^ 2 + 1 / (4 * S ^ 2)) := by
+      have hL0 : L ≠ 0 := ne_of_gt hL
+      have hJ0 : J ≠ 0 := ne_of_gt hJ
+      have hS0 : S ≠ 0 := ne_of_gt hS
+      field_simp [hL0, hJ0, hS0]
+      ring
+    linarith
+  refine ⟨hcoupled, fun hd_pos => ?_⟩
+  have hpos_extra : 0 < d ^ 2 * (1 / L ^ 2 + 1 / (4 * S ^ 2)) := by positivity
+  have hstrict : d ^ 2 * (4 / J ^ 2) < 1 := by nlinarith
+  have hsq_lt : d ^ 2 < (J / 2) ^ 2 := by
+    have hJ2 : (0 : ℝ) < J ^ 2 := sq_pos_of_pos hJ
+    have h1 : 4 * d ^ 2 < J ^ 2 := by
+      have := (mul_lt_mul_iff_left₀ hJ2).mpr hstrict
+      have hJ0 : J ≠ 0 := ne_of_gt hJ
+      have heq : d ^ 2 * (4 / J ^ 2) * J ^ 2 = 4 * d ^ 2 := by field_simp [hJ0]
+      linarith
+    nlinarith
   nlinarith
 
 /-! ### Generalized Inner Blaschke Basis `ϕ₀, ϕ₁, ϕ₂, ϕ₃` in `H^∞(ℂ₊)` -/

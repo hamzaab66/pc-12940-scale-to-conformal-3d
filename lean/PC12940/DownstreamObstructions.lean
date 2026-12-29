@@ -14,7 +14,8 @@ even if the Section 4 scalar tail `d_l = 0` were supplied by an external argumen
 1. **Section 2 & Section 5 (`C:canonical-Pi`) — Parity-odd 2+1D two-point obstruction**
 2. **Section 5 (`C:low-energy`) — Degradation of the universal low-energy bound**
 3. **Section 6 (`E:accessible-scalar`) — 2+1D continuous-spin massless little group**
-4. **Section 7 (`P:interpolation`) — Universal `q = 4` determinant syzygy on all of `ℝ³`**
+4. **Section 7 (`P:interpolation`) — Length-four (`q = 4`) interpolation step unavailable in 2+1D**
+   (four vectors in `ℝ^{1,2}` are never independent, and a universal `4 × 4` determinant syzygy holds on all of `ℝ³`)
 -/
 
 noncomputable section
